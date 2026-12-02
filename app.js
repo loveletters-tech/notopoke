@@ -37,6 +37,84 @@
   const gmapsLink = (s) => `https://www.google.com/maps/search/?api=1&query=${s.query ? encodeURIComponent(s.query) : `${s.lat},${s.lng}`}`;
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
+  // ---------- 証拠写真（この端末の IndexedDB に保存） ----------
+  const photoURL = {};            // "spot:pokemon" -> objectURL
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((ok, ng) => {
+      try {
+        const r = indexedDB.open("notoDexPhotos", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("photos");
+        r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error);
+      } catch (e) { ng(e); }
+    });
+    return dbp;
+  }
+  async function idb(mode, fn) {
+    const d = await db();
+    return new Promise((ok, ng) => {
+      const tx = d.transaction("photos", mode); const st = tx.objectStore("photos");
+      const req = fn(st); tx.oncomplete = () => ok(req && req.result); tx.onerror = () => ng(tx.error);
+    });
+  }
+  async function loadPhotos() {
+    try {
+      const d = await db();
+      await new Promise((ok) => {
+        const tx = d.transaction("photos", "readonly");
+        tx.objectStore("photos").openCursor().onsuccess = (e) => {
+          const c = e.target.result; if (!c) return ok();
+          photoURL[c.key] = URL.createObjectURL(c.value.blob); c.continue();
+        };
+        tx.onerror = () => ok();
+      });
+    } catch {}
+  }
+  async function savePhoto(key, blob) {
+    await idb("readwrite", (st) => st.put({ blob, at: Date.now() }, key));
+    if (photoURL[key]) URL.revokeObjectURL(photoURL[key]);
+    photoURL[key] = URL.createObjectURL(blob);
+  }
+  async function deletePhoto(key) {
+    try { await idb("readwrite", (st) => st.delete(key)); } catch {}
+    if (photoURL[key]) { URL.revokeObjectURL(photoURL[key]); delete photoURL[key]; }
+  }
+  // 長辺1280pxのJPEGに縮めて保存容量を節約
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = url; });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((ok) => c.toBlob((b) => ok(b || file), "image/jpeg", 0.82));
+    } catch { return file; } finally { URL.revokeObjectURL(url); }
+  }
+  const photoInput = document.createElement("input");
+  photoInput.type = "file"; photoInput.accept = "image/*"; photoInput.hidden = true;
+  document.body.appendChild(photoInput);
+  let pending = null;
+  function askPhoto(sid, pid) { pending = { sid, pid }; photoInput.value = ""; photoInput.click(); }
+  photoInput.addEventListener("change", async () => {
+    const f = photoInput.files && photoInput.files[0]; const job = pending; pending = null;
+    if (!f || !job) return;
+    const blob = await shrink(f);
+    try { await savePhoto(fkey(job.sid, job.pid), blob); } catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
+    if (state.found[fkey(job.sid, job.pid)]) { refreshAll(); reopen(); }
+    else markFound(job.sid, job.pid);
+  });
+  const proofHTML = (sid, pid) => {
+    const u = photoURL[fkey(sid, pid)];
+    return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>` : "";
+  };
+  const findButtons = (sid, pid, label) => `
+    <button class="btn small ok" data-find="${sid}" data-p="${pid}"><span class="ms sm">photo_camera</span>${label}</button>
+    <button class="btn small ghost" data-findnophoto="${sid}" data-p="${pid}">写真なしで</button>`;
+  const doneButtons = (sid, pid) => `
+    <button class="btn small ghost" data-rephoto="${sid}" data-p="${pid}"><span class="ms sm">add_a_photo</span>${photoURL[fkey(sid, pid)] ? "写真を変える" : "写真を追加"}</button>
+    <button class="btn small ghost" data-undo="${sid}" data-p="${pid}">取り消す</button>`;
+
   // ---------- 図鑑 ----------
   let filter = "all";
   let dexMode = "noto";
@@ -129,11 +207,11 @@
           <div class="sn">${esc(s.name)}</div>
           <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}</div>
           <div class="acts">
-            ${t ? `<button class="btn small ghost" data-undo="${s.id}" data-p="${pid}">取り消す</button>`
-                : `<button class="btn small ok" data-find="${s.id}" data-p="${pid}">ここで みつけた！</button>`}
+            ${t ? doneButtons(s.id, pid) : findButtons(s.id, pid, "ここで みつけた！")}
             ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms sm">near_me</span>Googleマップ</a>` : ""}
           </div>
           ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : ""}
+          ${t ? proofHTML(s.id, pid) : ""}
         </div>`;
       }).join("")}</div>`;
     $("#sheet").hidden = false;
@@ -149,13 +227,13 @@
       <div class="where">
       ${s.finds.map((f) => {
         const p = byId[f.p]; const t = state.found[fkey(s.id, f.p)];
-        return `<div class="spot-row ${t ? "done" : ""}" style="display:flex;gap:10px;align-items:center">
+        return `<div class="spot-row ${t ? "done" : ""}" style="display:flex;gap:10px;align-items:flex-start">
           <div class="pic" style="width:56px;height:56px;flex:none">${picHTML(p, isFound(p.id))}</div>
           <div style="flex:1">
             <div class="sn">${isFound(p.id) ? esc(p.name) : "？？？"}</div>
             <div class="sk" style="margin-bottom:6px">${esc(f.kind)}</div>
-            ${t ? `<button class="btn small ghost" data-undo="${s.id}" data-p="${p.id}">取り消す</button>`
-                : `<button class="btn small ok" data-find="${s.id}" data-p="${p.id}">みつけた！</button>`}
+            <div class="acts">${t ? doneButtons(s.id, p.id) : findButtons(s.id, p.id, "みつけた！")}</div>
+            ${t ? proofHTML(s.id, p.id) : ""}
           </div></div>`;
       }).join("")}
       </div>
@@ -171,10 +249,12 @@
     state.found[fkey(sid, pid)] = Date.now(); save();
     refreshAll();
     reopen();
-    if (wasNew) celebrate(byId[pid]);
+    if (wasNew) celebrate(byId[pid], photoURL[fkey(sid, pid)]);
   }
-  function undo(sid, pid) {
-    delete state.found[fkey(sid, pid)]; save(); refreshAll(); reopen();
+  async function undo(sid, pid) {
+    const k = fkey(sid, pid);
+    if (photoURL[k] && !confirm("証拠写真も消えます。取り消しますか？")) return;
+    delete state.found[k]; save(); await deletePhoto(k); refreshAll(); reopen();
   }
   function reopen() {
     if (!currentSheet) return;
@@ -184,8 +264,9 @@
     currentSheet.type === "spot" ? openSpot(currentSheet.id) : openPokemon(currentSheet.id);
   }
 
-  function celebrate(p) {
+  function celebrate(p, photo) {
     const src = imgSrc(p);
+    $("#celPhoto").innerHTML = photo ? `<img src="${photo}" alt="">` : "";
     $("#celImg").innerHTML = src ? `<img src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;ball&quot; style=&quot;width:100%&quot;></div>'">` : `<div class="ball" style="width:100%"></div>`;
     $("#celText").innerHTML = `やったー！<br>${esc(p.name)} を<br>${p.id && p.id[0] === "f" && /^f\d+$/.test(p.id) ? "空港ひこう図鑑" : "のと図鑑"}に とうろくした！`;
     $("#celebrate").hidden = false;
@@ -271,7 +352,7 @@
   function refreshAll() { renderProgress(); renderDex(); renderSpots(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-find],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
+    const t = e.target.closest("[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -284,7 +365,9 @@
       document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
       return renderDex();
     }
-    if (t.dataset.find) return markFound(t.dataset.find, t.dataset.p);
+    if (t.dataset.find) return askPhoto(t.dataset.find, t.dataset.p);
+    if (t.dataset.rephoto) return askPhoto(t.dataset.rephoto, t.dataset.p);
+    if (t.dataset.findnophoto) return markFound(t.dataset.findnophoto, t.dataset.p);
     if (t.dataset.undo) return undo(t.dataset.undo, t.dataset.p);
     if (t.dataset.openspot) { e.preventDefault(); return openSpot(t.dataset.openspot); }
     if (t.classList.contains("card")) { currentSheet = { type: "p", id: t.dataset.p }; return openPokemon(t.dataset.p); }
@@ -323,7 +406,7 @@
   const mm = $("#myMapsInput"); mm.value = state.myMaps;
   mm.onchange = () => { state.myMaps = mm.value; save(); renderMyMaps(); };
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; save(); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
   $("#routeLink").href = routeLink();
 
@@ -332,4 +415,5 @@
   renderMyMaps();
   refreshAll();
   placeAll(false);
+  loadPhotos().then(() => { if (Object.keys(photoURL).length) refreshAll(); });
 })();
