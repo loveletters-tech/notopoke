@@ -122,7 +122,7 @@
   });
   const proofHTML = (sid, pid) => {
     const u = photoURL[fkey(sid, pid)];
-    return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>
+    return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><button class="proof-del" data-delphoto="${sid}" data-p="${pid}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>
       <button class="btn small ghost savephoto" data-save="${sid}" data-p="${pid}"><span class="ms sm">download</span>写真に保存</button>` : "";
   };
   // 端末の「写真」へ保存：共有シート（画像を保存）→ 使えなければダウンロード
@@ -570,7 +570,7 @@
   function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off]");
+    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -582,6 +582,10 @@
       dexMode = t.dataset.dex;
       document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
       return renderDex();
+    }
+    if (t.dataset.delphoto) {
+      if (!confirm("写真だけ削除しますか？（見つけた記録は残ります）")) return;
+      return deletePhoto(fkey(t.dataset.delphoto, t.dataset.p)).then(() => { refreshAll(); reopen(); });
     }
     if (t.dataset.off) return toggleOff(t.dataset.off, t.dataset.id);
     if (t.dataset.save) return exportPhoto(t.dataset.save, t.dataset.p);
