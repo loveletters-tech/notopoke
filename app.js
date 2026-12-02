@@ -1,7 +1,9 @@
 (() => {
   const KEY = "notoDex.v1";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const state = Object.assign({ trainer: "", found: {}, flying: {}, imgMode: "official", myMaps: "" }, load());
+  const state = Object.assign({ trainer: "", found: {}, flying: {}, imgMode: "official" }, load());
+  if (state.imgMode !== "none") state.imgMode = "official";
+  delete state.myMaps;
   if (!state.flying) state.flying = {};
   // 対象外の設定（見つけた記録は消さずに残す）。初回は今回のルートで通らないスポットを対象外に
   // パスワードを入れるまでは全スポット対象。よていを開いた最初の1回だけ、今回のルートで行かないスポットを対象外にする
@@ -42,7 +44,6 @@
 
   function imgSrc(p) {
     if (state.imgMode === "official") return p.img ? OFFICIAL_IMG(p.img) : null;
-    if (state.imgMode === "local") return `img/${String(p.no).padStart(4, "0")}.png`;
     return null;
   }
   function picHTML(p, found) {
@@ -645,18 +646,8 @@
   }
 
 
-  function routeLink() {
-    // 和倉 → 志賀 → 穴水 → 空港 → 柳田 → 珠洲 → 輪島 の順（Googleマップの経由地は最大9件）
-    const r = ["wakura", "togi", "anamizu", "airport", "yanagida", "suzu", "wajima"].map((id) => SPOTS.find((s) => s.id === id));
-    const ll = (s) => `${s.lat},${s.lng}`;
-    return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${ll(r[0])}&destination=${ll(r[r.length - 1])}&waypoints=${encodeURIComponent(r.slice(1, -1).map(ll).join("|"))}`;
-  }
-  function renderMyMaps() {
-    const u = (state.myMaps || "").trim();
-    const ok = /^https:\/\/www\.google\.com\/maps\/d\/(u\/\d+\/)?(embed|viewer|edit)\?mid=/.test(u);
-    $("#myMapsWrap").hidden = !ok;
-    if (ok) $("#myMapsFrame").src = u.replace(/\/(viewer|edit)\?/, "/embed?");
-  }
+
+
 
   let currentTab = "dex";
   const scrollMemo = {};
@@ -756,21 +747,18 @@
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#f4f4ec" : "#d62f2f";
     requestAnimationFrame(() => placeAll(false));
   };
-  const th = $("#themeSel"); th.value = state.theme || ""; applyTheme();
-  th.onchange = () => { state.theme = th.value; save(); applyTheme(); };
-  const im = $("#imgMode"); im.value = state.imgMode;
-  im.onchange = () => { state.imgMode = im.value; save(); refreshAll(); };
-  const mm = $("#myMapsInput"); mm.value = state.myMaps;
-  mm.onchange = () => { state.myMaps = mm.value; save(); renderMyMaps(); };
+  const radios = (name, get, set) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => {
+    r.checked = r.value === get(); r.onchange = () => r.checked && set(r.value);
+  });
+  radios("theme", () => state.theme || "", (v) => { state.theme = v; save(); applyTheme(); });
+  applyTheme();
+  radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
   $("#resetBtn").onclick = () => {
     if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
   setRouteButtons();
   tryStoredPass();
 
-  // data.js の DEFAULT_MYMAPS にマイマップURLを入れておくと全員の既定になる
-  if (!state.myMaps && DEFAULT_MYMAPS) state.myMaps = DEFAULT_MYMAPS;
-  renderMyMaps();
   refreshAll();
   placeAll(false);
   loadPhotos().then(() => { if (Object.keys(photoURL).length) refreshAll(); });

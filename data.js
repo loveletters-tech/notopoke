@@ -118,5 +118,3 @@ const INFO = [
   "冬の能登は日没が早い（16:40ごろ）ので、ポケふた巡りは明るいうちに。",
 ];
 
-// Googleマイマップを作ったら埋め込みURL（https://www.google.com/maps/d/embed?mid=...）をここに入れる
-const DEFAULT_MYMAPS = "";

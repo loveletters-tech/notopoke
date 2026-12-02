@@ -95,3 +95,6 @@ html.gb body{letter-spacing:.02em}
 html.gb .hint,html.gb .sk,html.gb .area,html.gb .when,html.gb .tl-addr,html.gb .wx,html.gb .tl-items,html.gb .plan-sec ul,html.gb .spot-card p,html.gb .info,html.gb .counts small,html.gb .card .nm,html.gb .tabs button{font-size:13px;line-height:1.7}
 html.gb .tabs button{font-size:11px}
 html.gb .btn.small{font-size:13px}
+html.gb .radios label{background:var(--gb0);border:3px solid var(--gb3)}
+html.gb .radios label:has(input:checked){background:var(--gb3);color:var(--gb0)}
+html.gb .radios input{accent-color:var(--gb3)}
