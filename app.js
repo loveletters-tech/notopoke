@@ -292,7 +292,11 @@
     }
     if (t.dataset.tab) {
       const next = t.dataset.tab;
-      if (next === currentTab) return;
+      if (next === currentTab) {                           // 同じタブをもう一度 → 最上部へ
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (next === "map" && map) map.flyToBounds(L.latLngBounds(SPOTS.filter((x) => x.lat && !x.bonus).map((x) => [x.lat, x.lng])), { padding: [20, 20], duration: 0.6 });
+        return;
+      }
       scrollMemo[currentTab] = window.scrollY;           // 今のタブの位置を覚える
       currentTab = next;
       document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t));
