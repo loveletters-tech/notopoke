@@ -61,7 +61,7 @@ html.gb .pic{position:relative;background:var(--gb0)!important}
 html.gb .pic img{filter:url(#gbf);image-rendering:pixelated}
 html.gb .pic img.sil{filter:brightness(0)}
 html.gb .pic::after,html.gb .cel-img::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,var(--gb0) 1px,transparent 1px) 0 0/4px 4px,linear-gradient(var(--gb0) 1px,transparent 1px) 0 0/4px 4px;opacity:.55}
+  background:linear-gradient(90deg,var(--gb0) .5px,transparent .5px) 0 0/2px 2px,linear-gradient(var(--gb0) .5px,transparent .5px) 0 0/2px 2px;opacity:.45}
 html.gb .detail-head .pic{background:var(--gb0)!important;border:3px solid var(--gb3)}
 html.gb .ball{background:linear-gradient(var(--gb2) 0 46%,var(--gb3) 46% 54%,var(--gb0) 54%);border-color:var(--gb3)}
 html.gb .ball::after{border-color:var(--gb3)}
