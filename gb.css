@@ -134,3 +134,10 @@ html.gb .lens span{background:var(--gb1)!important;border:3px solid var(--gb0)}
 /* 選択はゲームのメニューと同じ ▶ カーソル */
 html.gb .radios input{border:0!important;border-image:none!important;width:14px!important;height:16px;background:transparent!important}
 html.gb .radios input::before{width:10px!important;height:14px!important;border-radius:0!important;clip-path:polygon(0 0,100% 50%,0 100%);transition:none}
+
+/* ドット絵スプライト：網目は不要。96pxの枠に小さく入っている世代は少し拡大 */
+html.gb .pic::after{display:none}
+html.gb .pic img.spr{image-rendering:pixelated;transform:scale(1.35)}
+html.gb .pic img.spr.gb1{transform:none}
+html.gb .cel-img img{image-rendering:pixelated}
+html.gb .pic img.sil{opacity:.85}
