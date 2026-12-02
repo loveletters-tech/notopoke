@@ -24,3 +24,9 @@ Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Sa
 ```
 python3 -m http.server 8000
 ```
+
+## クレジット
+
+- 初代ふうテーマのアイコン：[pixelarticons](https://github.com/halfmage/pixelarticons)（MIT License、`px/LICENSE`）
+- しょうじょうのフォント：美咲ゴシック（門真 なむ、自由に利用・再配布可）
+- 初代ふうテーマの本文フォント：DotGothic16（Google Fonts、SIL OFL）
