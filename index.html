@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d62f2f">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>能登ポケモン図鑑</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="dex-top">
+  <div class="lens"><span></span></div>
+  <div class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+  <div class="title">
+    <h1>能登ポケモン図鑑</h1>
+    <p id="trainerLine">トレーナー：？？？</p>
+  </div>
+</header>
+
+<section class="progress-card">
+  <div class="counts">
+    <div><b id="seenCount">0</b><small>みつけた</small></div>
+    <div><b id="totalCount">0</b><small>のと図鑑</small></div>
+    <div><b id="stampCount">0</b><small>ポケふた制覇</small></div>
+  </div>
+  <div class="bar"><span id="bar"></span></div>
+  <p id="rank" class="rank"></p>
+</section>
+
+<main>
+  <section id="tab-dex" class="tab active">
+    <div class="filter">
+      <button data-filter="all" class="on">ぜんぶ</button>
+      <button data-filter="found">みつけた</button>
+      <button data-filter="notfound">まだ</button>
+    </div>
+    <div id="dexGrid" class="grid"></div>
+  </section>
+
+  <section id="tab-map" class="tab">
+    <div id="myMapsWrap" class="mymaps" hidden>
+      <iframe id="myMapsFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+    <div id="map" class="map"></div>
+    <div class="map-actions">
+      <a id="routeLink" class="btn" target="_blank" rel="noopener">Googleマップで巡回ルートを開く</a>
+      <a class="btn ghost" href="noto-pokemon.kml" download>マイマップ用KMLをダウンロード</a>
+    </div>
+    <p class="hint">ピンをタップ → 「Googleマップで開く」でナビできます。Googleマイマップの埋め込みURLを「せってい」に入れると、上にGoogleマップ版も表示されます。</p>
+  </section>
+
+  <section id="tab-spots" class="tab">
+    <ul id="infoList" class="info"></ul>
+    <div id="spotList"></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="panel">
+      <label>トレーナーの なまえ<input id="trainerInput" maxlength="12" placeholder="例：サトシ"></label>
+      <label>ポケモンの え
+        <select id="imgMode">
+          <option value="official">公式ポケモンずかんから表示（リポジトリには含めない）</option>
+          <option value="local">この端末/ローカルの img フォルダ（img/0130.png など）</option>
+          <option value="none">表示しない（モンスターボール）</option>
+        </select>
+      </label>
+      <label>Googleマイマップの埋め込みURL（任意）<input id="myMapsInput" placeholder="https://www.google.com/maps/d/embed?mid=..."></label>
+      <p class="hint">記録はこのスマホのブラウザの中だけに保存されます（友だちとは別々）。同じブラウザで開けば続きから遊べます。</p>
+      <button id="resetBtn" class="btn danger">記録をリセット</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="dex" class="on"><span>📕</span>ずかん</button>
+  <button data-tab="map"><span>🗺️</span>マップ</button>
+  <button data-tab="spots"><span>📍</span>スポット</button>
+  <button data-tab="settings"><span>⚙️</span>せってい</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-body">
+    <button class="close" id="sheetClose" aria-label="とじる">×</button>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<div id="celebrate" class="celebrate" hidden>
+  <div class="cel-inner">
+    <div class="cel-img" id="celImg"></div>
+    <p class="cel-text" id="celText"></p>
+    <button class="btn" id="celOk">OK</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

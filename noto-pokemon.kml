@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>能登ポケモン図鑑マップ</name>
+  <Placemark>
+    <name>わくらポケモン足湯（湯っ足りパーク）（ギャラドス・ニョロトノ・ニョロモ）</name>
+    <description>七尾市 / ギャラドス：ポケふた・像 / ニョロトノ：ポケふた・像 / ニョロモ：ポケふた・像 / 足湯の入口にポケふた。足湯は7:00〜19:00（像には触れない・乗らない）。ラリーのスタンプは近くの和倉温泉お祭り会館（9:00〜17:00、第2・4水曜休）。</description>
+    <Point><coordinates>136.923564,37.087801,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>道の駅とぎ海街道（カイデン・サクラビス）</name>
+    <description>志賀町 / カイデン：ポケふた / サクラビス：ポケふた / 「世界一長いベンチ」の近く。カイデンのポケふたは全国でここだけ。スタンプは道の駅（9:00〜17:00、冬季は16:00まで）。</description>
+    <Point><coordinates>136.724847,37.139152,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>穴水駅（カビゴン・プラスル・マイナン）</name>
+    <description>穴水町 / カビゴン：ポケふた / プラスル：ポケふた / マイナン：ポケふた / 駅舎にもポケモン装飾・顔出しパネルあり。スタンプは道の駅あなみず（9:00〜16:30）。駅にあるラリー対象外の記念スタンプと間違えないよう注意。※ポケふたは道の駅あなみず付近とする情報もあり。</description>
+    <Point><coordinates>136.905007,37.228298,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>のと里山ポケモン・ウィズ・ユー空港（タツベイ・ボーマンダ・ピカチュウ・プラスル・マイナン・カイリキー）</name>
+    <description>輪島市 / タツベイ：ポケふた / ボーマンダ：ポケふた / ピカチュウ：館内（ピカチュウバルーン／あかるいみらい） / プラスル：館内モニュメント（1F到着ロビー） / マイナン：館内モニュメント（1F到着ロビー） / カイリキー：3Fデッキ 等身大像 / ポケふたは空港前広場（建物の外、バス停の近く）。館内はおおむね8:30〜17:30。売店・レストランは9:00〜17:00。無料駐車場あり。</description>
+    <Point><coordinates>136.957244,37.295752,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>柳田植物公園（ハスボー・メテノ・ロゼリア）</name>
+    <description>能登町 / ハスボー：ポケふた / メテノ：ポケふた / ロゼリア：ポケふた / 入園無料の公園。スタンプもここ。</description>
+    <Point><coordinates>137.138718,37.333975,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>見附島（見附公園・見附海水浴場）（ニンフィア・ラブカス）</name>
+    <description>珠洲市 / ニンフィア：ポケふた／ニンフィア with LOVE モニュメント / ラブカス：ポケふた／ラブカスベンチ / ニンフィアのモニュメントは24時間ライトアップ。ラリーのスタンプは道の駅すずなり（10:00〜、水曜休）。</description>
+    <Point><coordinates>137.240367,37.39454,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>道の駅輪島 ふらっと訪夢（ゲッコウガ・ダルマッカ）</name>
+    <description>輪島市 / ゲッコウガ：ポケふた / ダルマッカ：ポケふた・蒔絵皿 / ゲッコウガとダルマッカの輪島塗の蒔絵皿（35cm）も無料展示。スタンプは道の駅（9:00〜17:00）。※ポケふた公式サイトでは「輪島市文化会館」表記（すぐ近く）。</description>
+    <Point><coordinates>136.90625,37.388972,0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>国立工芸館（ミロカロス）</name>
+    <description>金沢市（ボーナス） / ミロカロス：ポケふた / 金沢を通るならぜひ。入口左の芝生、チケット売り場の手前なので無料で見られる。</description>
+    <Point><coordinates>136.661926,36.559162,0</coordinates></Point>
+  </Placemark>
+</Document>
+</kml>
