@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=DotGothic16&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header class="dex-top">
@@ -55,12 +55,12 @@
     </div>
     <div id="map" class="map"></div>
     <div class="map-actions">
-      <div class="legend"><span><i style="background:#2fa84f"></i>12/5（土）</span><span><i style="background:#2f6fd8"></i>12/6（日）</span></div>
-      <a id="routeD1" class="btn day1" target="_blank" rel="noopener"><span class="ms">directions_car</span>12/5のルートをGoogleマップで開く</a>
-      <a id="routeD2" class="btn day2" target="_blank" rel="noopener"><span class="ms">directions_car</span>12/6のルートをGoogleマップで開く</a>
+      <div class="legend route-only" hidden><span><i style="background:#2fa84f"></i>12/5（土）</span><span><i style="background:#2f6fd8"></i>12/6（日）</span></div>
+      <a id="routeD1" class="btn day1 route-only" hidden target="_blank" rel="noopener"><span class="ms">directions_car</span>12/5のルートをGoogleマップで開く</a>
+      <a id="routeD2" class="btn day2 route-only" hidden target="_blank" rel="noopener"><span class="ms">directions_car</span>12/6のルートをGoogleマップで開く</a>
       <a class="btn ghost" href="noto-pokemon.kml" download><span class="ms">download</span>マイマップ用KMLをダウンロード</a>
     </div>
-    <p class="hint">ピンをタップ → 「Googleマップで開く」でナビできます。緑の線が12/5、青の点線が12/6のルートです（地図上は直線でつないだ目安。実際の道順はGoogleマップで）。Googleマイマップの埋め込みURLを「せってい」に入れると、上にGoogleマップ版も表示されます。</p>
+    <p class="hint">ピンをタップ → 「Googleマップで開く」でナビできます。「よてい」でパスワードを入れると、緑の線（12/5）と青の点線（12/6）のルートも表示されます。Googleマイマップの埋め込みURLを「せってい」に入れると、上にGoogleマップ版も表示されます。</p>
   </section>
 
   <section id="tab-plan" class="tab">
@@ -84,6 +84,7 @@
       </label>
       <label>Googleマイマップの埋め込みURL（任意）<input id="myMapsInput" placeholder="https://www.google.com/maps/d/embed?mid=..."></label>
       <p class="hint">記録と証拠写真はこのスマホのブラウザの中だけに保存されます（友だちとは別々・どこにもアップロードされません）。同じブラウザで開けば続きから遊べます。</p>
+      <button id="relockBtn" class="btn ghost" hidden><span class="ms">lock</span>よていを再ロック</button>
       <button id="resetBtn" class="btn danger"><span class="ms">delete</span>記録をリセット</button>
     </div>
   </section>
@@ -129,8 +130,8 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=19"></script>
-<script src="schedule.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="data.js?v=20"></script>
+<script src="schedule.enc.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

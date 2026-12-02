@@ -340,11 +340,7 @@
       m.bindPopup(() => popupHTML(s));
       markers[s.id] = m;
     });
-    if (typeof TRIP !== "undefined") TRIP.forEach((day) => {
-      const pts = day.stops.map(stopLL).filter(Boolean);
-      L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
-        .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
-    });
+    addRoutes();
     const b = L.latLngBounds(SPOTS.filter((s) => s.lat && !s.bonus).map((s) => [s.lat, s.lng]));
     map.fitBounds(b, { padding: [20, 20] });
   }
@@ -359,7 +355,63 @@
     if (!map) return;
     SPOTS.forEach((s) => markers[s.id] && markers[s.id].setIcon(pinIcon(s)));
   }
-  // ---------- よてい ----------
+  // ---------- よてい（暗号化・パスワードで復号） ----------
+  let TRIP = null, TRIP_TIPS = [];
+  const PASS_KEY = "notoDex.pass";
+  const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  async function decryptTrip(pass) {
+    if (typeof TRIP_ENC === "undefined" || !crypto.subtle) throw new Error("unsupported");
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(TRIP_ENC.salt), iterations: TRIP_ENC.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(TRIP_ENC.iv) }, key, b64(TRIP_ENC.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  async function unlock(pass, remember) {
+    const d = await decryptTrip(pass);
+    TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || [];
+    if (remember) { try { localStorage.setItem(PASS_KEY, pass); } catch {} }
+    renderPlan(); addRoutes(); setRouteButtons();
+  }
+  async function tryStoredPass() {
+    let p = null; try { p = localStorage.getItem(PASS_KEY); } catch {}
+    if (p) { try { await unlock(p, false); } catch { try { localStorage.removeItem(PASS_KEY); } catch {} } }
+  }
+  function lockAgain() {
+    try { localStorage.removeItem(PASS_KEY); } catch {}
+    TRIP = null; TRIP_TIPS = []; routeLayers.forEach((l) => l.remove()); routeLayers = []; setRouteButtons(); renderPlan();
+  }
+  function renderLock() {
+    $("#planBody").innerHTML = `
+      <form class="lock" id="lockForm">
+        <span class="ms lock-icon">lock</span>
+        <h2>よていは パスワードで まもられています</h2>
+        <p class="hint">旅行メンバーだけが見られます。一度ひらくと、このスマホでは次から入力なしで見られます。</p>
+        <input id="lockPass" type="password" autocomplete="current-password" placeholder="パスワード" required>
+        <p class="lock-err" id="lockErr" hidden>パスワードがちがうようです</p>
+        <button class="btn" type="submit"><span class="ms sm">lock_open</span>ひらく</button>
+      </form>`;
+    $("#lockForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await unlock($("#lockPass").value, true); }
+      catch { $("#lockErr").hidden = false; $("#lockPass").select(); }
+    };
+  }
+  let routeLayers = [];
+  function addRoutes() {
+    if (!map || !TRIP || routeLayers.length) return;
+    TRIP.forEach((day) => {
+      const pts = day.stops.map(stopLL).filter(Boolean);
+      routeLayers.push(L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
+        .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`));
+    });
+  }
+  function setRouteButtons() {
+    const on = !!TRIP;
+    document.querySelectorAll(".route-only").forEach((el) => (el.hidden = !on)); $("#relockBtn").hidden = !on;
+    if (on) { $("#routeD1").href = dayRouteLink(TRIP[0]); $("#routeD2").href = dayRouteLink(TRIP[1]); }
+  }
+
   const stopLL = (st) => {
     if (st.lat) return [st.lat, st.lng];
     const sp = st.spot && SPOTS.find((x) => x.id === st.spot);
@@ -372,7 +424,7 @@
     return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${encodeURIComponent(q[0])}&destination=${encodeURIComponent(q[q.length - 1])}&waypoints=${encodeURIComponent(q.slice(1, -1).join("|"))}`;
   }
   function renderPlan() {
-    if (typeof TRIP === "undefined") return;
+    if (!TRIP) return renderLock();
     $("#planBody").innerHTML = TRIP.map((day) => `
       <section class="day" style="--day:${day.color}">
         <h2 class="day-head"><span class="day-date">${esc(day.date)}</span>${esc(day.title)}</h2>
@@ -490,6 +542,7 @@
     if (pendingCert) { pendingCert = false; $("#sheet").hidden = true; currentSheet = null; setTimeout(showCert, 250); }
   };
   $("#certBtn").onclick = showCert;
+  $("#relockBtn").onclick = () => { lockAgain(); alert("よていにロックをかけました"); };
   $("#certClose").onclick = () => { clearTimeout(typingTimer); $("#cert").hidden = true; };
 
   const ti = $("#trainerInput"); ti.value = state.trainer;
@@ -501,7 +554,8 @@
   $("#resetBtn").onclick = () => {
     if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
-  if (typeof TRIP !== "undefined") { $("#routeD1").href = dayRouteLink(TRIP[0]); $("#routeD2").href = dayRouteLink(TRIP[1]); }
+  setRouteButtons();
+  tryStoredPass();
 
   // data.js の DEFAULT_MYMAPS にマイマップURLを入れておくと全員の既定になる
   if (!state.myMaps && DEFAULT_MYMAPS) state.myMaps = DEFAULT_MYMAPS;
