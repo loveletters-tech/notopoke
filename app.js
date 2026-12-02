@@ -378,6 +378,18 @@
       m.bindPopup(() => popupHTML(s));
       markers[s.id] = m;
     });
+    // ポップアップ内のボタン（Leafletはポップアップのクリックを外に伝えないので、ここで直接受ける）
+    map.on("popupopen", (e) => {
+      e.popup.getElement().onclick = (ev) => {
+        const t = ev.target.closest("[data-off],[data-openspot]");
+        if (!t) return;
+        ev.preventDefault(); ev.stopPropagation();
+        if (t.dataset.off) {
+          toggleOff("spot", t.dataset.id);
+          e.popup.setContent(popupHTML(SPOTS.find((x) => x.id === t.dataset.id)));
+        } else openSpot(t.dataset.openspot);
+      };
+    });
     addRoutes();
     const b = L.latLngBounds(SPOTS.filter((s) => s.lat && !s.bonus).map((s) => [s.lat, s.lng]));
     map.fitBounds(b, { padding: [20, 20] });
@@ -385,7 +397,9 @@
   const pinIcon = (s) => L.divIcon({ className: "", html: `<div class="pin ${spotAny(s) ? "done" : ""} ${spotOff(s) ? "off" : ""}"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
   function popupHTML(s) {
     const names = s.finds.map((f) => (isFound(f.p) ? byId[f.p].name : "？？？")).join("・");
-    return `<b>${esc(s.name)}</b><br><small>${esc(s.area)}</small><br>${esc(names)}<br>
+    const off = spotOff(s);
+    return `<b>${esc(s.name)}</b>${off ? ` <span class="off-tag off">対象外</span>` : ""}<br><small>${esc(s.area)}</small><br>${esc(names)}<br>
+      <button class="pop-off ${off ? "" : "on"}" data-off="spot" data-id="${s.id}"><span class="ms sm">${off ? "radio_button_unchecked" : "check_circle"}</span>${off ? "今回は対象外（タップで対象に）" : "今回の対象（タップで外す）"}</button><br>
       <a href="${gmapsLink(s)}" target="_blank" rel="noopener">Googleマップで開く</a> ／
       <a href="#" data-openspot="${s.id}">みつけた登録</a>`;
   }

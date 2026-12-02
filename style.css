@@ -284,3 +284,5 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .off-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
 .off-chip{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);background:#f3f0e8;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
 .off-chip.on{border-color:var(--red);background:#fff;color:var(--red)}
+.pop-off{display:inline-flex;align-items:center;gap:4px;margin:6px 0;border:2px solid var(--line);background:#f3f0e8;color:var(--muted);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;font-family:inherit}
+.pop-off.on{border-color:var(--red);background:#fff;color:var(--red)}
