@@ -42,14 +42,20 @@
   const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, f.p)]);
   const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, f.p)]);
 
+  // 初代ふうテーマではドット絵（PokeAPI/sprites をGitHubから表示時に読み込むだけ。リポジトリには含めない）
+  // 151番まではゲームボーイ版（赤・緑）、649番まではブラック・ホワイト版、それ以降は同じ大きさのドット絵
+  const SPR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+  const spriteSrc = (p) => p.no <= 151 ? `${SPR}versions/generation-i/red-blue/transparent/gray/${p.no}.png` :
+    p.no <= 649 ? `${SPR}versions/generation-v/black-white/${p.no}.png` : `${SPR}${p.no}.png`;
   function imgSrc(p) {
+    if (state.imgMode === "official" && state.theme === "gb" && p.no) return spriteSrc(p);
     if (state.imgMode === "official") return p.img ? OFFICIAL_IMG(p.img) : null;
     return null;
   }
   function picHTML(p, found) {
     const src = imgSrc(p);
     if (!src) return `<div class="ball ${found ? "" : "sil"}"></div>`;
-    return `<img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer" class="${found ? "" : "sil"}" onerror="this.outerHTML='<div class=&quot;ball ${found ? "" : "sil"}&quot;></div>'">`;
+    return `<img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer" class="${found ? "" : "sil"} ${state.theme === "gb" ? (p.no <= 151 ? "spr gb1" : "spr") : ""}" onerror="this.outerHTML='<div class=&quot;ball ${found ? "" : "sil"}&quot;></div>'">`;
   }
   const gmapsLink = (s) => `https://www.google.com/maps/search/?api=1&query=${s.query ? encodeURIComponent(s.query) : `${s.lat},${s.lng}`}`;
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -770,7 +776,7 @@
   const radios = (name, get, set) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => {
     r.checked = r.value === get(); r.onchange = () => r.checked && set(r.value);
   });
-  radios("theme", () => state.theme || "", (v) => { state.theme = v; save(); applyTheme(); });
+  radios("theme", () => state.theme || "", (v) => { state.theme = v; save(); applyTheme(); refreshAll(); });
   applyTheme();
   radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
   $("#resetBtn").onclick = () => {
