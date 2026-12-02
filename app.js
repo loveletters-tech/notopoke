@@ -460,8 +460,10 @@
     if (!map || !TRIP || routeLayers.length) return;
     TRIP.forEach((day) => {
       const pts = day.stops.map(stopLL).filter(Boolean);
-      const line = L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
+      const line = L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null })
         .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
+      line.dayId = day.id;
+      if (!(state.routeHide || {})[day.id]) line.addTo(map);
       routeLayers.push(line);
       roadRoute(pts).then((road) => { if (road && routeLayers.includes(line)) line.setLatLngs(road); });
     });
@@ -481,7 +483,21 @@
       return ll;
     } catch { return null; }
   }
+  function toggleRoute(id) {
+    state.routeHide = state.routeHide || {};
+    if (state.routeHide[id]) delete state.routeHide[id]; else state.routeHide[id] = true;
+    save(); paintLegend();
+    routeLayers.forEach((l) => { if (l.dayId !== id) return; state.routeHide[id] ? l.remove() : map && l.addTo(map); });
+  }
+  function paintLegend() {
+    document.querySelectorAll("[data-route]").forEach((b) => {
+      const off = !!(state.routeHide || {})[b.dataset.route];
+      b.classList.toggle("off", off);
+      b.querySelector(".ms").textContent = off ? "visibility_off" : "visibility";
+    });
+  }
   function setRouteButtons() {
+    paintLegend();
     const on = !!TRIP;
     document.querySelectorAll(".route-only").forEach((el) => (el.hidden = !on)); $("#relockBtn").hidden = !on;
     if (on) { $("#routeD1").href = dayRouteLink(TRIP[0]); $("#routeD2").href = dayRouteLink(TRIP[1]); }
@@ -670,7 +686,7 @@
   function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto]");
+    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto],[data-route]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -683,6 +699,7 @@
       document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
       return renderDex();
     }
+    if (t.dataset.route) return toggleRoute(t.dataset.route);
     if (t.dataset.delphoto) {
       if (!confirm("写真だけ削除しますか？（見つけた記録は残ります）")) return;
       return deletePhoto(fkey(t.dataset.delphoto, t.dataset.p)).then(() => { refreshAll(); reopen(); });
