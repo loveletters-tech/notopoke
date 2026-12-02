@@ -243,6 +243,9 @@
     if (ok) $("#myMapsFrame").src = u.replace(/\/(viewer|edit)\?/, "/embed?");
   }
 
+  let currentTab = "dex";
+  const scrollMemo = {};
+
   // ---------- 選択インジケーター ----------
   function moveIndicator(container, animate = true) {
     const ind = container.querySelector(".indicator");
@@ -288,11 +291,16 @@
       return renderDex();
     }
     if (t.dataset.tab) {
+      const next = t.dataset.tab;
+      if (next === currentTab) return;
+      scrollMemo[currentTab] = window.scrollY;           // 今のタブの位置を覚える
+      currentTab = next;
       document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t));
       moveIndicator(t.parentElement);
-      document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === "tab-" + t.dataset.tab));
-      if (t.dataset.tab === "map") { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
-      window.scrollTo(0, 0);
+      document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === "tab-" + next));
+      document.querySelectorAll(".filter").forEach((c) => moveIndicator(c, false));
+      if (next === "map") { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
+      window.scrollTo(0, scrollMemo[next] || 0);          // 戻ってきたら続きの位置へ
     }
   });
   $("#sheetClose").onclick = () => { $("#sheet").hidden = true; currentSheet = null; };
