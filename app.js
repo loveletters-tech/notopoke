@@ -209,6 +209,7 @@
     };
     tick();
   }
+  const zen = (t) => t.replace(/[0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xFEE0));
   function showCert() {
     clearTimeout(typingTimer);
     const d = new Date(state.completedAt || Date.now());
@@ -217,7 +218,7 @@
     $("#cert").hidden = false;
     const body = "あなたは　のと　ポケモンずかんを\nみごと　かんせい　させました！\nその　いだいな　こうせきを\nしょうめい　します";
     typeText($("#certBody"), body, 55, () =>
-      typeText($("#certSign"), `${d.getFullYear()}ねん ${d.getMonth() + 1}がつ ${d.getDate()}にち\nのと　ポケモンずかん`, 40));
+      typeText($("#certSign"), zen(`${d.getFullYear()}ねん　${d.getMonth() + 1}がつ　${d.getDate()}にち`) + "\nのと　ポケモンずかん", 40));
   }
 
   function renderProgress() {
