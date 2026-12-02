@@ -198,7 +198,7 @@
           <div class="no">全国図鑑 No.${String(p.no).padStart(4, "0")}${p.bonus ? " ／ ボーナス" : ""}</div>
           <h2>${f ? esc(p.name) : "？？？"}</h2>
           ${ff ? `<div class="when">はじめて みつけた：${fmt(ff.t)} ${esc(ff.spot.name)}</div>` : `<div class="hint">まだ みつけていない…</div>`}
-          ${f ? `<a class="btn small ghost zukan-link" target="_blank" rel="noopener" href="https://zukan.pokemon.co.jp/detail/${String(p.no).padStart(4, "0")}"><span class="ms sm">menu_book</span>公式ポケモンずかんで見る</a>` : ""}
+          ${f ? `<a class="btn small ghost zukan-link" target="_blank" rel="noopener" href="https://zukan.pokemon.co.jp/detail/${String(p.no).padStart(4, "0")}"><span class="ms sm">menu_book</span>公式ずかんを見る</a>` : ""}
         </div>
       </div>
       <div class="where"><h3>${f ? "いる ばしょ" : "ヒント：このへんに いるらしい"}</h3>

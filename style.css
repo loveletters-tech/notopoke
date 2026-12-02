@@ -203,3 +203,5 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .leaflet-container{font-family:"Noto Sans JP",sans-serif}
 
 .zukan-link{margin-top:8px}
+.btn{white-space:nowrap}
+.detail-head>div:last-child{min-width:0}
