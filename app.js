@@ -742,6 +742,26 @@
 
   const ti = $("#trainerInput"); ti.value = state.trainer;
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
+  // 初代テーマ用：Materialアイコンをドット絵アイコン（pixelarticons, MIT）に置き換える。CSSは html.gb のときだけ効く
+  const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "gear", call: "phone",
+    photo_camera: "camera", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
+    delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
+    sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
+    thunderstorm: "zap", visibility: "eye", visibility_off: "eye-off", add_circle: "plus-box", do_not_disturb_on: "minus-box",
+    workspace_premium: "trophy" };
+  function pixIcon(el) {
+    const n = PX[el.textContent.trim()];
+    if (!n) { el.classList.remove("px"); return; }
+    el.style.setProperty("--px", `url("px/${n}.svg")`);
+    el.classList.add("px");
+  }
+  const pixAll = (root) => root.querySelectorAll && root.querySelectorAll(".ms").forEach(pixIcon);
+  pixAll(document);
+  new MutationObserver((ms) => ms.forEach((m) => {
+    const t = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+    if (t && t.classList && t.classList.contains("ms")) pixIcon(t);
+    m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.classList.contains("ms")) pixIcon(n); pixAll(n); } });
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
   const applyTheme = () => {
     document.documentElement.classList.toggle("gb", state.theme === "gb");
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#f4f4ec" : "#d62f2f";
