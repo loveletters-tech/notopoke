@@ -3,6 +3,8 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const state = Object.assign({ trainer: "", found: {}, flying: {}, imgMode: "official", myMaps: "" }, load());
   if (!state.flying) state.flying = {};
+  // 対象外の設定（見つけた記録は消さずに残す）。初回は今回のルートで通らないスポットを対象外に
+  if (!state.off) state.off = { spots: { togi: true, wajima: true, senmaida: true }, mons: {} };
   const FLY = (typeof FLYING !== "undefined" ? FLYING : []).map((f) => ({ ...f, id: "f" + f.no, dex: f.no }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
@@ -21,6 +23,19 @@
     }
     return best;
   };
+  const spotOff = (s) => !!state.off.spots[s.id];
+  const findRepair = (s, f) => f.repair || s.repair || "";
+  const findActive = (s, f) => !spotOff(s) && !findRepair(s, f);
+  // ポケモンの状態: "" (対象) / "off" (自分で対象外) / "spot" (いる場所がぜんぶ対象外) / "repair" (修理中で見られない)
+  const monStatus = (pid) => {
+    if (state.off.mons[pid]) return "off";
+    const rows = SPOTS.flatMap((s) => s.finds.filter((f) => f.p === pid).map((f) => [s, f]));
+    if (rows.some(([s, f]) => findActive(s, f))) return "";
+    if (rows.some(([s, f]) => !spotOff(s) && findRepair(s, f))) return "repair";
+    return "spot";
+  };
+  const monOn = (pid) => !monStatus(pid);
+  const STATUS_LABEL = { off: "対象外", spot: "対象外", repair: "修理中" };
   const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, f.p)]);
   const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, f.p)]);
 
@@ -135,11 +150,12 @@
     $("#flyingHead").hidden = dexMode !== "flying";
     if (dexMode === "flying") return renderFlying(grid);
     grid.innerHTML = POKEMON.map((p0) => {
-      const p = byId[p0.id]; const f = isFound(p.id);
+      const p = byId[p0.id]; const f = isFound(p.id); const st = monStatus(p.id);
       if (filter === "found" && !f) return "";
-      if (filter === "notfound" && f) return "";
-      return `<div class="card ${f ? "found" : ""} ${p.bonus ? "bonus" : ""}" data-p="${p.id}">
+      if (filter === "notfound" && (f || st)) return "";
+      return `<div class="card ${f ? "found" : ""} ${p.bonus ? "bonus" : ""} ${st ? "off" : ""}" data-p="${p.id}">
         ${p.bonus ? `<span class="num">ボーナス</span>` : ""}
+        ${st ? `<span class="off-tag ${st}">${STATUS_LABEL[st]}</span>` : ""}
         <div class="pic">${picHTML(p, f)}</div>
         <div class="nm">${f ? esc(p.name) : "？？？"}</div>
       </div>`;
@@ -180,7 +196,8 @@
   }
 
   // ---------- しょうじょう ----------
-  const mainDone = () => POKEMON.filter((p) => !p.bonus).every((p) => isFound(p.id));
+  const activeMain = () => POKEMON.filter((p) => !p.bonus && monOn(p.id));
+  const mainDone = () => { const a = activeMain(); return a.length > 0 && a.every((p) => isFound(p.id)); };
   let typingTimer = null;
   function typeText(el, text, speed, done) {
     let i = 0; el.textContent = ""; el.classList.add("typing");
@@ -203,16 +220,17 @@
   }
 
   function renderProgress() {
-    const main = POKEMON.filter((p) => !p.bonus);
-    const seen = POKEMON.filter((p) => isFound(p.id)).length;
+    const main = activeMain();
+    const bonus = POKEMON.filter((p) => p.bonus && monOn(p.id));
+    const seen = main.concat(bonus).filter((p) => isFound(p.id)).length;
     const seenMain = main.filter((p) => isFound(p.id)).length;
-    const futa = SPOTS.filter((s) => s.pokefuta && !s.bonus);
+    const futa = SPOTS.filter((s) => s.pokefuta && !s.bonus && !spotOff(s));
     const futaDone = futa.filter(spotAny).length;
     $("#seenCount").textContent = seen;
-    $("#totalCount").textContent = `${main.length}+${POKEMON.length - main.length}`;
+    $("#totalCount").textContent = `${main.length}+${bonus.length}`;
     $("#stampCount").textContent = `${futaDone}/${futa.length}`;
-    $("#bar").style.width = `${Math.round((seenMain / main.length) * 100)}%`;
-    const r = seenMain / main.length;
+    const r = main.length ? seenMain / main.length : 0;
+    $("#bar").style.width = `${Math.round(r * 100)}%`;
     $("#rank").textContent =
       r === 1 ? "のと図鑑 完成！ あなたは のとマスター！" :
       r >= 0.75 ? "あと少し！ 能登のポケモン博士まで もうひといき" :
@@ -225,7 +243,7 @@
 
   // ---------- 詳細シート ----------
   function openPokemon(pid) {
-    const p = byId[pid]; const f = isFound(pid); const ff = firstFound(pid);
+    const p = byId[pid]; const f = isFound(pid); const ff = firstFound(pid); const st = monStatus(pid);
     const spots = SPOTS.filter((s) => s.finds.some((x) => x.p === pid));
     $("#sheetContent").innerHTML = `
       <div class="detail-head">
@@ -234,47 +252,66 @@
           <div class="no">全国図鑑 No.${String(p.no).padStart(4, "0")}${p.bonus ? " ／ ボーナス" : ""}</div>
           <h2>${f ? esc(p.name) : "？？？"}</h2>
           ${ff ? `<div class="when">はじめて みつけた：${fmt(ff.t)} ${esc(ff.spot.name)}</div>` : `<div class="hint">まだ みつけていない…</div>`}
+          ${st ? `<div class="off-note ${st}">${st === "repair" ? "修理中で いまは見られないみたい" : st === "spot" ? "いる場所が ぜんぶ今回の対象外" : "今回は対象外にしています"}（記録は残ります）</div>` : ""}
           ${f ? `<a class="btn small ghost zukan-link" target="_blank" rel="noopener" href="https://zukan.pokemon.co.jp/detail/${String(p.no).padStart(4, "0")}"><span class="ms sm">menu_book</span>公式ずかんを見る</a>` : ""}
         </div>
       </div>
       <div class="where"><h3>${f ? "いる ばしょ" : "ヒント：このへんに いるらしい"}</h3>
       ${spots.map((s) => {
         const x = s.finds.find((y) => y.p === pid); const t = state.found[fkey(s.id, pid)];
-        return `<div class="spot-row ${t ? "done" : ""}">
-          <div class="sn">${esc(s.name)}</div>
+        const rp = findRepair(s, x);
+        return `<div class="spot-row ${t ? "done" : ""} ${spotOff(s) || rp ? "off" : ""}">
+          <div class="sn">${esc(s.name)}${rp ? ` <span class="off-tag repair">修理中</span>` : spotOff(s) ? ` <span class="off-tag off">対象外</span>` : ""}</div>
           <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}</div>
+          ${rp ? `<div class="sk">${esc(rp)}</div>` : ""}
           <div class="acts">
-            ${t ? doneButtons(s.id, pid) : findButtons(s.id, pid, "ここで みつけた！")}
+            ${t ? doneButtons(s.id, pid) : rp ? "" : findButtons(s.id, pid, "ここで みつけた！")}
             ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms sm">near_me</span>Googleマップ</a>` : ""}
           </div>
           ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : ""}
           ${t ? proofHTML(s.id, pid) : ""}
         </div>`;
-      }).join("")}</div>`;
+      }).join("")}</div>
+      ${offToggle("mon", pid, !!state.off.mons[pid], "このポケモン")}`;
     $("#sheet").hidden = false;
     $("#sheetContent").scrollTop = 0;
+    currentSheet = { type: "mon", id: pid };
+  }
+  const offToggle = (kind, id, off, what) => `
+    <button class="btn ghost off-toggle" data-off="${kind}" data-id="${id}">
+      <span class="ms sm">${off ? "add_circle" : "do_not_disturb_on"}</span>${off ? `${what}を 対象にもどす` : `${what}を 今回は対象外にする`}</button>
+    <p class="hint" style="text-align:center">対象外にしても 見つけた記録と写真は残ります。対象外をのぞいて ぜんぶ見つけたら 図鑑完成です。</p>`;
+  function toggleOff(kind, id) {
+    const box = kind === "spot" ? state.off.spots : state.off.mons;
+    if (box[id]) delete box[id]; else box[id] = true;
+    const done = mainDone();
+    if (!done) delete state.completedAt;
+    save(); refreshAll(); if (!$("#sheet").hidden) reopen();
+    if (done && !state.completedAt) { state.completedAt = Date.now(); save(); showCert(); }
   }
 
   function openSpot(sid) {
     const s = SPOTS.find((x) => x.id === sid);
     $("#sheetContent").innerHTML = `
       <h2 style="margin:0 0 4px">${esc(s.name)}</h2>
-      <div class="hint">${esc(s.area)}</div>
+      <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
       <div class="where">
       ${s.finds.map((f) => {
-        const p = byId[f.p]; const t = state.found[fkey(s.id, f.p)];
-        return `<div class="spot-row ${t ? "done" : ""}" style="display:flex;gap:10px;align-items:flex-start">
+        const p = byId[f.p]; const t = state.found[fkey(s.id, f.p)]; const rp = findRepair(s, f);
+        return `<div class="spot-row ${t ? "done" : ""} ${rp || state.off.mons[p.id] ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start">
           <div class="pic" style="width:56px;height:56px;flex:none">${picHTML(p, isFound(p.id))}</div>
           <div style="flex:1">
             <div class="sn">${isFound(p.id) ? esc(p.name) : "？？？"}</div>
-            <div class="sk" style="margin-bottom:6px">${esc(f.kind)}</div>
-            <div class="acts">${t ? doneButtons(s.id, p.id) : findButtons(s.id, p.id, "みつけた！")}</div>
+            <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${rp ? ` <span class="off-tag repair">修理中</span>` : state.off.mons[p.id] ? ` <span class="off-tag off">対象外</span>` : ""}</div>
+            ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
+            <div class="acts">${t ? doneButtons(s.id, p.id) : rp ? "" : findButtons(s.id, p.id, "みつけた！")}</div>
             ${t ? proofHTML(s.id, p.id) : ""}
           </div></div>`;
       }).join("")}
       </div>
-      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}`;
+      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
+      ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
     $("#sheetContent").scrollTop = 0;
     currentSheet = { type: "spot", id: sid };
@@ -315,10 +352,10 @@
   function renderSpots() {
     $("#infoList").innerHTML = INFO.map((t) => `<li>${esc(t)}</li>`).join("");
     $("#spotList").innerHTML = SPOTS.map((s) => {
-      const done = spotDone(s);
-      return `<div class="spot-card ${done ? "done" : ""}" data-spot="${s.id}">
+      const done = spotDone(s); const off = spotOff(s);
+      return `<div class="spot-card ${done ? "done" : ""} ${off ? "off" : ""}" data-spot="${s.id}">
         <h3><span>${esc(s.name)}<div class="area">${esc(s.area)}${s.pokefuta ? " ・ ポケふた" : ""}</div></span>
-          <span class="stamp ${spotAny(s) ? "on" : ""}">${done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
+          <span class="stamp ${spotAny(s) ? "on" : ""} ${off ? "off" : ""}">${off ? "対象外" : done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
         <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
@@ -344,7 +381,7 @@
     const b = L.latLngBounds(SPOTS.filter((s) => s.lat && !s.bonus).map((s) => [s.lat, s.lng]));
     map.fitBounds(b, { padding: [20, 20] });
   }
-  const pinIcon = (s) => L.divIcon({ className: "", html: `<div class="pin ${spotAny(s) ? "done" : ""}"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  const pinIcon = (s) => L.divIcon({ className: "", html: `<div class="pin ${spotAny(s) ? "done" : ""} ${spotOff(s) ? "off" : ""}"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
   function popupHTML(s) {
     const names = s.finds.map((f) => (isFound(f.p) ? byId[f.p].name : "？？？")).join("・");
     return `<b>${esc(s.name)}</b><br><small>${esc(s.area)}</small><br>${esc(names)}<br>
@@ -504,10 +541,17 @@
   if (document.fonts) document.fonts.ready.then(() => placeAll(false));
 
   // ---------- 共通 ----------
-  function refreshAll() { renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
+  function renderOffList() {
+    $("#offSpots").innerHTML = SPOTS.map((s) => `<button class="off-chip ${spotOff(s) ? "" : "on"}" data-off="spot" data-id="${s.id}">
+      <span class="ms sm">${spotOff(s) ? "radio_button_unchecked" : "check_circle"}</span>${esc(s.name.replace(/（.*）/, ""))}</button>`).join("");
+    const offMons = POKEMON.filter((p) => state.off.mons[p.id]);
+    $("#offMons").innerHTML = offMons.length ? offMons.map((p) => `<button class="off-chip" data-off="mon" data-id="${p.id}">
+      <span class="ms sm">radio_button_unchecked</span>${isFound(p.id) ? esc(p.name) : "？？？"}</button>`).join("") : `<span class="hint">なし（ポケモンの画面から対象外にできます）</span>`;
+  }
+  function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
+    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -520,6 +564,7 @@
       document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
       return renderDex();
     }
+    if (t.dataset.off) return toggleOff(t.dataset.off, t.dataset.id);
     if (t.dataset.save) return exportPhoto(t.dataset.save, t.dataset.p);
     if (t.dataset.find) return askPhoto(t.dataset.find, t.dataset.p);
     if (t.dataset.rephoto) return askPhoto(t.dataset.rephoto, t.dataset.p);

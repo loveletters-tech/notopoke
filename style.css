@@ -266,3 +266,21 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .lock .btn{min-width:160px}
 .mini-ball{display:inline-block;width:14px;height:14px;border-radius:50%;background:linear-gradient(currentColor 0 44%,currentColor 44% 56%,#fff 56%);border:2px solid currentColor;position:relative;vertical-align:-2px;margin-right:4px;flex:none}
 .mini-ball::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px currentColor}
+
+/* 対象外・修理中 */
+.card.off{opacity:.55;background:#f1ede4}
+.off-tag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:#777;color:#fff;vertical-align:1px}
+.off-tag.repair{background:#e08a1e}
+.card .off-tag{position:absolute;top:4px;right:4px;z-index:1}
+.card.off.found::after{display:none}
+.off-note{font-size:12px;color:#8a5a00;background:#fff4dc;border-radius:8px;padding:4px 8px;margin:6px 0}
+.spot-row.off{background:#f6f3ec}
+.spot-card.off{opacity:.6;background:#f1ede4}
+.stamp.off{border-style:solid;border-color:#999;color:#777}
+.pin.off{filter:grayscale(1);opacity:.55}
+.off-toggle{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:14px}
+.off-set{margin:4px 0 16px}
+.off-set h3{font-size:13px;margin:0 0 4px}
+.off-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.off-chip{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);background:#f3f0e8;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+.off-chip.on{border-color:var(--red);background:#fff;color:var(--red)}
