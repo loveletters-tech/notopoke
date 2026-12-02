@@ -721,8 +721,8 @@
     if (t.dataset.tab) {
       const next = t.dataset.tab;
       if (next === currentTab) {                           // 同じタブをもう一度 → 最上部へ
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        if (next === "map" && map) map.flyToBounds(L.latLngBounds(SPOTS.filter((x) => x.lat && !x.bonus).map((x) => [x.lat, x.lng])), { padding: [20, 20], duration: 0.6 });
+        window.scrollTo({ top: 0, behavior: state.theme === "gb" ? "instant" : "smooth" });
+        if (next === "map" && map) map.flyToBounds(L.latLngBounds(SPOTS.filter((x) => x.lat && !x.bonus).map((x) => [x.lat, x.lng])), { padding: [20, 20], duration: 0.6, animate: state.theme !== "gb" });
         return;
       }
       scrollMemo[currentTab] = window.scrollY;           // 今のタブの位置を覚える
