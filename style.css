@@ -318,3 +318,7 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .wx>span{display:inline-flex;align-items:center;gap:2px}
 .wx.wet{background:#e3ecfb;color:#1f4fa3}
 .wx-note{font-size:11px;color:var(--muted);margin:-4px 0 10px}
+.legend button{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--ink);font-family:inherit}
+.legend button i{margin-right:0}
+.legend button.off{color:var(--muted);background:#f1ede4}
+.legend button.off i{opacity:.3}
