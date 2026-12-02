@@ -339,3 +339,9 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .radios label{display:flex!important;align-items:center;gap:10px;font-weight:500!important;margin:0 0 6px!important;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .radios input{width:20px!important;height:20px;margin:0!important;flex:none;accent-color:var(--red);display:inline-block!important}
 .radios label:has(input:checked){border-color:var(--red)}
+/* ラジオを自前で描く（背景色に溶けないように） */
+.radios input{-webkit-appearance:none;appearance:none;border:2px solid currentColor;border-radius:50%!important;background:transparent;display:grid!important;place-items:center;color:inherit}
+.radios input::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;transform:scale(0);transition:transform .15s}
+.radios input:checked::before{transform:scale(1)}
+.radios label:has(input:checked) input{color:var(--red)}
+.radios input{padding:0!important;box-sizing:border-box;min-width:20px}
