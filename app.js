@@ -4,7 +4,8 @@
   const state = Object.assign({ trainer: "", found: {}, flying: {}, imgMode: "official", myMaps: "" }, load());
   if (!state.flying) state.flying = {};
   // 対象外の設定（見つけた記録は消さずに残す）。初回は今回のルートで通らないスポットを対象外に
-  if (!state.off) state.off = { spots: { togi: true, wajima: true, senmaida: true }, mons: {} };
+  // パスワードを入れるまでは全スポット対象。よていを開いた最初の1回だけ、今回のルートで行かないスポットを対象外にする
+  if (!state.off || !state.offVer) { state.off = { spots: {}, mons: (state.off && state.off.mons) || {} }; state.offVer = 2; }
   const FLY = (typeof FLYING !== "undefined" ? FLYING : []).map((f) => ({ ...f, id: "f" + f.no, dex: f.no }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
@@ -407,6 +408,10 @@
   async function unlock(pass, remember) {
     const d = await decryptTrip(pass);
     TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || [];
+    if (!state.tripOffApplied && d.OFF_SPOTS) {
+      d.OFF_SPOTS.forEach((id) => (state.off.spots[id] = true));
+      state.tripOffApplied = true; save(); refreshAll();
+    }
     if (remember) { try { localStorage.setItem(PASS_KEY, pass); } catch {} }
     renderPlan(); addRoutes(); setRouteButtons();
   }
