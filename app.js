@@ -127,7 +127,7 @@
       if (filter === "found" && !f) return "";
       if (filter === "notfound" && f) return "";
       return `<div class="card ${f ? "found" : ""} ${p.bonus ? "bonus" : ""}" data-p="${p.id}">
-        <span class="num">No.${pad(p.dex)}</span>
+        ${p.bonus ? `<span class="num">ボーナス</span>` : ""}
         <div class="pic">${picHTML(p, f)}</div>
         <div class="nm">${f ? esc(p.name) : "？？？"}</div>
       </div>`;
@@ -195,7 +195,7 @@
       <div class="detail-head">
         <div class="pic">${picHTML(p, f)}</div>
         <div>
-          <div class="no">のと No.${pad(p.dex)} ／ 全国 No.${pad(p.no)}${p.bonus ? " ／ ボーナス" : ""}</div>
+          <div class="no">全国図鑑 No.${String(p.no).padStart(4, "0")}${p.bonus ? " ／ ボーナス" : ""}</div>
           <h2>${f ? esc(p.name) : "？？？"}</h2>
           ${ff ? `<div class="when">はじめて みつけた：${fmt(ff.t)} ${esc(ff.spot.name)}</div>` : `<div class="hint">まだ みつけていない…</div>`}
         </div>
