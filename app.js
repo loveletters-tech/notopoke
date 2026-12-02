@@ -340,6 +340,11 @@
       m.bindPopup(() => popupHTML(s));
       markers[s.id] = m;
     });
+    if (typeof TRIP !== "undefined") TRIP.forEach((day) => {
+      const pts = day.stops.map(stopLL).filter(Boolean);
+      L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
+        .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
+    });
     const b = L.latLngBounds(SPOTS.filter((s) => s.lat && !s.bonus).map((s) => [s.lat, s.lng]));
     map.fitBounds(b, { padding: [20, 20] });
   }
@@ -354,6 +359,49 @@
     if (!map) return;
     SPOTS.forEach((s) => markers[s.id] && markers[s.id].setIcon(pinIcon(s)));
   }
+  // ---------- よてい ----------
+  const stopLL = (st) => {
+    if (st.lat) return [st.lat, st.lng];
+    const sp = st.spot && SPOTS.find((x) => x.id === st.spot);
+    return sp && sp.lat ? [sp.lat, sp.lng] : null;
+  };
+  const stopQuery = (st) => st.q || (stopLL(st) || []).join(",");
+  const stopMapLink = (st) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stopQuery(st))}`;
+  function dayRouteLink(day) {
+    const q = day.stops.map(stopQuery);
+    return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${encodeURIComponent(q[0])}&destination=${encodeURIComponent(q[q.length - 1])}&waypoints=${encodeURIComponent(q.slice(1, -1).join("|"))}`;
+  }
+  function renderPlan() {
+    if (typeof TRIP === "undefined") return;
+    $("#planBody").innerHTML = TRIP.map((day) => `
+      <section class="day" style="--day:${day.color}">
+        <h2 class="day-head"><span class="day-date">${esc(day.date)}</span>${esc(day.title)}</h2>
+        <p class="hint">${esc(day.lead)}</p>
+        <ol class="timeline">
+          ${day.stops.map((st) => {
+            const sp = st.spot && SPOTS.find((x) => x.id === st.spot);
+            const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, f.p)]).length : 0;
+            return `<li>
+              <div class="tl-time">${esc(st.time)}</div>
+              <div class="tl-card">
+                <div class="tl-name">${esc(st.name)}</div>
+                <p>${esc(st.note)}</p>
+                <div class="acts">
+                  <a class="btn small ghost" target="_blank" rel="noopener" href="${stopMapLink(st)}"><span class="ms sm">near_me</span>Googleマップ</a>
+                  ${sp ? `<button class="btn small ghost" data-openspot="${sp.id}"><span class="ms sm">catching_pokemon</span>ポケモン ${n}/${sp.finds.length}</button>` : ""}
+                </div>
+              </div>
+            </li>`;
+          }).join("")}
+        </ol>
+        <a class="btn day-route" target="_blank" rel="noopener" href="${dayRouteLink(day)}"><span class="ms">directions_car</span>この日のルートをGoogleマップで開く</a>
+      </section>`).join("") + `
+      <section class="tips">
+        <h2 class="day-head">2家族（幼児連れ）メモ</h2>
+        ${TRIP_TIPS.map((t) => `<div class="tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join("")}
+      </section>`;
+  }
+
   function routeLink() {
     // 和倉 → 志賀 → 穴水 → 空港 → 柳田 → 珠洲 → 輪島 の順（Googleマップの経由地は最大9件）
     const r = ["wakura", "togi", "anamizu", "airport", "yanagida", "suzu", "wajima"].map((id) => SPOTS.find((s) => s.id === id));
@@ -387,7 +435,7 @@
   if (document.fonts) document.fonts.ready.then(() => placeAll(false));
 
   // ---------- 共通 ----------
-  function refreshAll() { renderProgress(); renderDex(); renderSpots(); refreshMap(); }
+  function refreshAll() { renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
@@ -453,7 +501,7 @@
   $("#resetBtn").onclick = () => {
     if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
-  $("#routeLink").href = routeLink();
+  if (typeof TRIP !== "undefined") { $("#routeD1").href = dayRouteLink(TRIP[0]); $("#routeD2").href = dayRouteLink(TRIP[1]); }
 
   // data.js の DEFAULT_MYMAPS にマイマップURLを入れておくと全員の既定になる
   if (!state.myMaps && DEFAULT_MYMAPS) state.myMaps = DEFAULT_MYMAPS;
