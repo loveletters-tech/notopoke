@@ -7,11 +7,11 @@ html.gb{
 html.gb body{
   background:var(--gb1);
   background-image:radial-gradient(var(--gb2) .8px,transparent 1px);background-size:4px 4px;
-  font-family:"misaki_gothic","DotGothic16",monospace;color:var(--gb3);
+  font-family:"DotGothic16",monospace;color:var(--gb3);
   -webkit-font-smoothing:none;
 }
 html.gb *{border-radius:0!important;box-shadow:none!important;text-shadow:none!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:"misaki_gothic","DotGothic16",monospace}
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:"DotGothic16",monospace}
 html.gb .ms{font-family:"Material Symbols Rounded"!important;font-variation-settings:"FILL" 0,"wght" 700,"GRAD" 0,"opsz" 24!important}
 
 /* 枠：黒の太線＋内側にもう1本（ゲームのウィンドウ風） */
@@ -89,3 +89,9 @@ html.gb .close{background:var(--gb0)!important;border:3px solid var(--gb3)!impor
 html.gb .panel input,html.gb .panel select,html.gb .lock input[type=password]{border:3px solid var(--gb3);background:var(--gb0);color:var(--gb3)}
 html.gb .hint,html.gb .sk,html.gb .area,html.gb .no{color:var(--gb2)}
 html.gb a{color:var(--gb3)}
+/* 読みやすさ優先：本文は DotGothic16、しょうじょうだけ美咲ゴシック。小さすぎる文字は底上げ */
+html.gb .cert-label,html.gb .cert-paper,html.gb .cert-paper *{font-family:"misaki_gothic","DotGothic16",monospace}
+html.gb body{letter-spacing:.02em}
+html.gb .hint,html.gb .sk,html.gb .area,html.gb .when,html.gb .tl-addr,html.gb .wx,html.gb .tl-items,html.gb .plan-sec ul,html.gb .spot-card p,html.gb .info,html.gb .counts small,html.gb .card .nm,html.gb .tabs button{font-size:13px;line-height:1.7}
+html.gb .tabs button{font-size:11px}
+html.gb .btn.small{font-size:13px}
