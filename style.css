@@ -183,3 +183,8 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .tabs button .ms{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .tabs button.on .ms{transform:translateY(-1px) scale(1.08)}
 @media (prefers-reduced-motion:reduce){.indicator{transition:none}.indicator.squish{animation:none}}
+
+/* 閉じるボタンは固定、中身だけスクロール */
+.sheet-body{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important}
+#sheetContent{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:20px 16px calc(24px + env(safe-area-inset-bottom));max-height:88vh}
+#sheetContent>h2:first-child,#sheetContent .detail-head{padding-right:44px}

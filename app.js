@@ -85,6 +85,7 @@
         ${t ? `<button class="btn ghost" data-flyundo="${no}">取り消す</button>` : `<button class="btn ok" data-flyfind="${no}">空港で みつけた！</button>`}
       </div>`;
     $("#sheet").hidden = false;
+    $("#sheetContent").scrollTop = 0;
     currentSheet = { type: "fly", id: no };
   }
 
@@ -136,6 +137,7 @@
         </div>`;
       }).join("")}</div>`;
     $("#sheet").hidden = false;
+    $("#sheetContent").scrollTop = 0;
   }
 
   function openSpot(sid) {
@@ -159,6 +161,7 @@
       </div>
       ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}`;
     $("#sheet").hidden = false;
+    $("#sheetContent").scrollTop = 0;
     currentSheet = { type: "spot", id: sid };
   }
   let currentSheet = null;
@@ -175,6 +178,8 @@
   }
   function reopen() {
     if (!currentSheet) return;
+    const y = $("#sheetContent").scrollTop;
+    requestAnimationFrame(() => { $("#sheetContent").scrollTop = y; });
     if (currentSheet.type === "fly") return openFlying(currentSheet.id);
     currentSheet.type === "spot" ? openSpot(currentSheet.id) : openPokemon(currentSheet.id);
   }
