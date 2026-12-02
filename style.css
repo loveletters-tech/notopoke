@@ -215,10 +215,10 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
   background:repeating-linear-gradient(-45deg,#e9a0b4 0 10px,#d9718b 10px 16px,#e9a0b4 16px 26px,#ead2e6 26px 32px);
   box-shadow:0 0 0 4px #c86078,0 10px 40px rgba(0,0,0,.5);animation:certIn .5s steps(6) both}
 @keyframes certIn{from{opacity:0;transform:scale(.9)}}
-.cert-label{font-family:"DotGothic16",monospace;text-align:center;color:#fbe7ee;font-size:15px;letter-spacing:.2em;margin:0 0 10px;text-shadow:2px 2px 0 #b0506a}
+.cert-label{font-family:"misaki_gothic","DotGothic16",monospace;text-align:center;color:#fbe7ee;font-size:15px;letter-spacing:.2em;margin:0 0 10px;text-shadow:2px 2px 0 #b0506a}
 .cert-label.bottom{margin:10px 0 0;font-size:12px;letter-spacing:.12em}
 .cert-paper{background:#dfe4ec;padding:20px 18px 18px;border:3px solid #d16d88;outline:3px double #8a6fa0;outline-offset:-9px;
-  font-family:"DotGothic16",monospace;color:#2a2a2a;font-size:17px;line-height:1.9;letter-spacing:.06em;
+  font-family:"misaki_gothic","DotGothic16",monospace;color:#2a2a2a;font-size:17px;line-height:1.9;letter-spacing:.06em;
   -webkit-font-smoothing:none;font-smooth:never}
 .cert-paper p{margin:0}
 .cert-title{text-align:center;font-size:19px;margin-bottom:6px!important;display:flex;justify-content:center;align-items:center;gap:10px}
@@ -322,3 +322,13 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .legend button i{margin-right:0}
 .legend button.off{color:var(--muted);background:#f1ede4}
 .legend button.off i{opacity:.3}
+
+/* しょうじょう：8x8ドットの美咲ゴシックで、ゲームボーイの文字に寄せる（16px=2倍で表示） */
+.cert-label,.cert-paper{-webkit-font-smoothing:none;font-smooth:never}
+.cert-label{font-size:16px;letter-spacing:.25em}
+.cert-label.bottom{font-size:16px;letter-spacing:.1em}
+.cert-paper{font-size:16px;line-height:2;letter-spacing:.04em}
+.cert-title{font-size:16px}
+@media (max-width:380px){.cert-paper{font-size:16px;padding:16px 10px;letter-spacing:0}}
+.cert-label{letter-spacing:.05em}
+.cert-label.bottom{letter-spacing:0;font-size:clamp(12px,3.6vw,16px)}
