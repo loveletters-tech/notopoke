@@ -503,6 +503,68 @@
     return m ? `<li class="stamp-line"><b>${esc(m[1])}</b>${esc(m[2])}</li>` : `<li>${esc(t)}</li>`;
   };
   const mapQ = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  // ---------- 天気（Open-Meteo、予報は約16日先まで。1時間キャッシュ） ----------
+  const WX = (c) =>
+    c === 0 ? ["sunny", "晴れ"] : c <= 2 ? ["partly_cloudy_day", "晴れ時々くもり"] : c === 3 ? ["cloud", "くもり"] :
+    c <= 48 ? ["foggy", "霧"] : c <= 57 ? ["rainy", "霧雨"] : c <= 67 ? ["rainy", "雨"] : c <= 77 ? ["weather_snowy", "雪"] :
+    c <= 82 ? ["rainy", "にわか雨"] : c <= 86 ? ["weather_snowy", "にわか雪"] : ["thunderstorm", "雷雨"];
+  const SEV = (c) => (c >= 95 ? 9 : c >= 71 && c <= 77 ? 8 : c >= 85 ? 8 : c >= 61 ? 7 : c >= 51 ? 6 : c >= 45 ? 4 : c);
+  let wxData = null, wxLoading = false;
+  function stopPlaces() {
+    const out = [];
+    TRIP.forEach((day) => {
+      let last = null;
+      day.stops.forEach((st, i) => {
+        const ll = stopLL(st) || last; last = ll;
+        const m = /(\d{1,2}):(\d{2})(?:\s*〜\s*(\d{1,2}):(\d{2}))?/.exec(st.time);
+        if (!ll || !m || !day.iso) return;
+        const h1 = +m[1], h2 = m[3] ? +m[3] - (+m[4] === 0 ? 1 : 0) : h1;
+        out.push({ key: `${day.id}:${i}`, ll, date: day.iso, h1, h2: Math.max(h1, h2) });
+      });
+    });
+    return out;
+  }
+  async function loadWeather() {
+    if (!TRIP) return;
+    if (wxData) return paintWeather();
+    try { const c = JSON.parse(localStorage.getItem("notoDex.wx") || "null"); if (c && Date.now() - c.at < 3600e3) { wxData = c.data; return paintWeather(); } } catch {}
+    if (wxLoading) return; wxLoading = true;
+    const places = stopPlaces();
+    const uniq = [...new Set(places.map((p) => p.ll.map((v) => v.toFixed(2)).join(",")))];
+    const dates = places.map((p) => p.date).sort();
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${uniq.map((x) => x.split(",")[0]).join(",")}&longitude=${uniq.map((x) => x.split(",")[1]).join(",")}` +
+        `&hourly=weather_code,temperature_2m,precipitation,precipitation_probability&timezone=Asia%2FTokyo&start_date=${dates[0]}&end_date=${dates[dates.length - 1]}`;
+      const r = await fetch(u); const j = await r.json(); const arr = Array.isArray(j) ? j : [j];
+      if (!arr[0] || !arr[0].hourly) throw 0;
+      wxData = {};
+      places.forEach((p) => {
+        const H = arr[uniq.indexOf(p.ll.map((v) => v.toFixed(2)).join(","))].hourly;
+        let code = -1, rain = 0, prob = 0, tmin = 99, tmax = -99, n = 0;
+        H.time.forEach((t, k) => {
+          const [d, hh] = t.split("T"); const h = +hh.slice(0, 2);
+          if (d !== p.date || h < p.h1 || h > p.h2) return;
+          n++; const c = H.weather_code[k];
+          if (code < 0 || SEV(c) > SEV(code)) code = c;
+          rain += H.precipitation[k] || 0; prob = Math.max(prob, H.precipitation_probability[k] || 0);
+          tmin = Math.min(tmin, H.temperature_2m[k]); tmax = Math.max(tmax, H.temperature_2m[k]);
+        });
+        if (n && code >= 0) wxData[p.key] = { code, rain: Math.round(rain * 10) / 10, prob, tmin: Math.round(tmin), tmax: Math.round(tmax) };
+      });
+      try { localStorage.setItem("notoDex.wx", JSON.stringify({ at: Date.now(), data: wxData })); } catch {}
+    } catch { wxData = null; }
+    wxLoading = false; paintWeather();
+  }
+  function paintWeather() {
+    document.querySelectorAll("[data-wx]").forEach((el) => {
+      const w = wxData && wxData[el.dataset.wx];
+      if (!w) { el.innerHTML = ""; el.hidden = true; return; }
+      const [ic, label] = WX(w.code); el.hidden = false;
+      el.className = `wx ${w.prob >= 50 || w.rain >= 1 ? "wet" : ""}`;
+      el.innerHTML = `<span class="ms sm">${ic}</span><b>${label}</b><span>${w.tmin === w.tmax ? w.tmin : `${w.tmin}〜${w.tmax}`}℃</span>` +
+        `<span><span class="ms sm">water_drop</span>${w.rain}mm</span><span>降水確率 ${w.prob}%</span>`;
+    });
+  }
   function renderPlan() {
     if (!TRIP) return renderLock();
     const D = TRIP_DATA, ov = D.OVERVIEW, ck = D.CHECKLIST;
@@ -517,18 +579,20 @@
         <h2 class="day-head">${esc(sec.title)}${sec.sub ? `<small>${esc(sec.sub)}</small>` : ""}</h2>
         <ul>${sec.items.map(li).join("")}</ul>
       </section>`).join("") +
+      `<p class="wx-note"><span class="ms sm">partly_cloudy_day</span>各スポットの天気は、滞在する時間帯の予報です（Open-Meteo、1時間ごとに更新）。</p>` +
       TRIP.map((day) => `
       <section class="day" style="--day:${day.color}">
         <h2 class="day-head"><span class="day-date">${esc(day.date)}</span>${esc(day.title)}</h2>
         <p class="hint">${esc(day.lead)}</p>
         <ol class="timeline">
-          ${day.stops.map((st) => {
+          ${day.stops.map((st, i) => {
             const sp = !st.nopoke && st.spot && SPOTS.find((x) => x.id === st.spot);
             const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, f.p)]).length : 0;
             return `<li>
               <div class="tl-time">${esc(st.time)}${st.star ? `<span class="tl-star">${esc(st.star)}</span>` : ""}</div>
               <div class="tl-card">
                 <div class="tl-name">${esc(st.name)}</div>
+                <div class="wx" data-wx="${day.id}:${i}"></div>
                 ${st.items ? `<ul class="tl-items">${st.items.map(li).join("")}</ul>` : ""}
                 ${st.note ? `<p>${esc(st.note)}</p>` : ""}
                 ${st.addr ? `<div class="tl-addr"><span class="ms sm">location_on</span>${esc(st.addr)}</div>` : ""}
@@ -555,6 +619,7 @@
         <h2 class="day-head">メモ</h2>
         ${TRIP_TIPS.map((t) => `<div class="tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join("")}
       </section>` : "");
+    loadWeather();
     document.querySelectorAll("[data-pack]").forEach((c) => (c.onchange = () => {
       if (c.checked) state.packed[c.dataset.pack] = true; else delete state.packed[c.dataset.pack];
       save();

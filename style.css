@@ -312,3 +312,9 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .tl-items{list-style:disc}
 .tl-addr a{color:var(--red);font-weight:700;text-decoration:none}
 .tl-addr{flex-wrap:wrap}
+.wx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:#2b5d84;background:#eaf4fb;border-radius:8px;padding:4px 8px;margin:6px 0 4px}
+.wx[hidden]{display:none}
+.wx .ms{font-size:16px!important;vertical-align:-3px}
+.wx>span{display:inline-flex;align-items:center;gap:2px}
+.wx.wet{background:#e3ecfb;color:#1f4fa3}
+.wx-note{font-size:11px;color:var(--muted);margin:-4px 0 10px}
