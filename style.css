@@ -197,3 +197,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .cel-photo{width:180px;margin:-30px auto 0;position:relative;background:#fff;padding:6px 6px 18px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(4deg);animation:drop .6s .25s both cubic-bezier(.2,1.4,.4,1)}
 .cel-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
 @keyframes drop{from{transform:translateY(-40px) rotate(-10deg);opacity:0}}
+
+/* フォントは Noto Sans JP に統一（アイコンは除く） */
+body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
+.leaflet-container{font-family:"Noto Sans JP",sans-serif}
