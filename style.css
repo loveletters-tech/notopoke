@@ -310,3 +310,5 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .plan-check .ck input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--green)}
 .plan-check .ck:has(input:checked) span{color:var(--muted);text-decoration:line-through}
 .tl-items{list-style:disc}
+.tl-addr a{color:var(--red);font-weight:700;text-decoration:none}
+.tl-addr{flex-wrap:wrap}

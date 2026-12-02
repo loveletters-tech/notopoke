@@ -532,6 +532,7 @@
                 ${st.items ? `<ul class="tl-items">${st.items.map(li).join("")}</ul>` : ""}
                 ${st.note ? `<p>${esc(st.note)}</p>` : ""}
                 ${st.addr ? `<div class="tl-addr"><span class="ms sm">location_on</span>${esc(st.addr)}</div>` : ""}
+                ${st.tel || st.hours ? `<div class="tl-addr">${st.tel ? `<span class="ms sm">call</span><a href="tel:${esc(st.tel.replace(/-/g, ""))}">${st.telLabel ? esc(st.telLabel) + " " : ""}${esc(st.tel)}</a>` : ""}${st.hours ? `<span class="ms sm" style="margin-left:${st.tel ? 10 : 0}px">schedule</span>${esc(st.hours)}` : ""}</div>` : ""}
                 <div class="acts">
                   <a class="btn small ghost" target="_blank" rel="noopener" href="${stopMapLink(st)}"><span class="ms sm">near_me</span>Googleマップ</a>
                   ${(st.links || []).map(([label, q]) => `<a class="btn small ghost" target="_blank" rel="noopener" href="${mapQ(q)}"><span class="ms sm">near_me</span>${esc(label)}</a>`).join("")}
