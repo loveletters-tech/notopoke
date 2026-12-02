@@ -540,10 +540,11 @@
     });
     return out;
   }
+  const wxKey = () => "notoDex.wx." + TRIP.map((d) => d.stops.map((st) => st.time).join("|")).join("/").length;
   async function loadWeather() {
     if (!TRIP) return;
     if (wxData) return paintWeather();
-    try { const c = JSON.parse(localStorage.getItem("notoDex.wx") || "null"); if (c && Date.now() - c.at < 3600e3) { wxData = c.data; return paintWeather(); } } catch {}
+    try { const c = JSON.parse(localStorage.getItem(wxKey()) || "null"); if (c && Date.now() - c.at < 3600e3) { wxData = c.data; return paintWeather(); } } catch {}
     if (wxLoading) return; wxLoading = true;
     const places = stopPlaces();
     const uniq = [...new Set(places.map((p) => p.ll.map((v) => v.toFixed(2)).join(",")))];
@@ -567,7 +568,7 @@
         });
         if (n && code >= 0) wxData[p.key] = { code, rain: Math.round(rain * 10) / 10, prob, tmin: Math.round(tmin), tmax: Math.round(tmax) };
       });
-      try { localStorage.setItem("notoDex.wx", JSON.stringify({ at: Date.now(), data: wxData })); } catch {}
+      try { localStorage.setItem(wxKey(), JSON.stringify({ at: Date.now(), data: wxData })); } catch {}
     } catch { wxData = null; }
     wxLoading = false; paintWeather();
   }
