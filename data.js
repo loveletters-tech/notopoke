@@ -9,6 +9,9 @@ const POKEMON = [
   { id: "gyarados",   no: 130, name: "ギャラドス",   img: "c4dc157cd0cf4e2485a81dcb8df91c02" },
   { id: "politoed",   no: 186, name: "ニョロトノ",   img: "d0d626a1d571730e9d42565f30592d55" },
   { id: "poliwag",    no: 60,  name: "ニョロモ",     img: "03e459749bf29e5e75a81e6fce0e4b67" },
+  { id: "psyduck",    no: 54,  name: "コダック",     img: "2d71923469a502af868dfd337853964a" },
+  { id: "vaporeon",   no: 134, name: "シャワーズ",   img: "185e0940b953a8bbee052540ab80e229" },
+  { id: "quaxly",     no: 912, name: "クワッス",     img: "09077c15a7f8dfb88fd75573a92baf9a" },
   { id: "kilowattrel",no: 940, name: "カイデン",     img: "f1b833bf50fe15f9ea512535ee16b37e" },
   { id: "gorebyss",   no: 368, name: "サクラビス",   img: "5ba8bac9b9817345679b0332476ef96e" },
   { id: "snorlax",    no: 143, name: "カビゴン",     img: "4f8f7ac059b4b366f8d6e2875597e277" },
@@ -21,13 +24,17 @@ const POKEMON = [
   { id: "lotad",      no: 270, name: "ハスボー",     img: "192a80ea9abba60cae214a41ad85c350" },
   { id: "minior",     no: 774, name: "メテノ",       img: "69fb04a46b026c988a870c143bc985bf" },
   { id: "roselia",    no: 315, name: "ロゼリア",     img: "3de378e4aa35e881ae7598529acdd17a" },
+  { id: "metapod",    no: 11,  name: "トランセル",   img: "f836c66e2fb51a54a2af3af4a7ee7583" },
+  { id: "feebas",     no: 349, name: "ヒンバス",     img: "36a445c8690439a6cf6cdfe1de4fb450" },
   { id: "sylveon",    no: 700, name: "ニンフィア",   img: "d4c0134c677c262ed8c8f8b14862891c" },
   { id: "luvdisc",    no: 370, name: "ラブカス",     img: "76c6c2226bb80419f7b5816a2f6dc74e" },
   { id: "greninja",   no: 658, name: "ゲッコウガ",   img: "d78376a9336877d1f850f333602e7940" },
   { id: "darumaka",   no: 554, name: "ダルマッカ",   img: "d48a987d7e6e5bf588735889c9f02f2c" },
+  { id: "lucario",    no: 448, name: "ルカリオ",     img: "8037e4cc218b880b5552d4b91979d746" },
+  { id: "fuecoco",    no: 909, name: "ホゲータ",     img: "35b032c7a72b72f1024247b894201779" },
   { id: "milotic",    no: 350, name: "ミロカロス",   img: "cbaa864f08993cd1db3bf0d4c8556f7f", bonus: true },
-  { id: "charmander", no: 4,   name: "ヒトカゲ",     img: "89953014f442146518ef45787d9bb0a4", bonus: true },
   { id: "sprigatito", no: 906, name: "ニャオハ",     img: "c772f29bf077179562720f207cffec4d", bonus: true },
+  { id: "hooh",       no: 250, name: "ホウオウ",     img: "b4c9f404467ebf94764d830591fd6f40", bonus: true },
 ];
 
 // スポット。finds = そのスポットで見つけられるポケモン（kind は見つけ方）
@@ -36,15 +43,20 @@ const SPOTS = [
     id: "wakura", area: "七尾市", name: "わくらポケモン足湯（湯っ足りパーク）",
     lat: 37.087801, lng: 136.923564, pokefuta: true,
     finds: [
-      { p: "gyarados", kind: "ポケふた・像" }, { p: "politoed", kind: "ポケふた・像" }, { p: "poliwag", kind: "ポケふた・像" },
+      { p: "gyarados", kind: "ポケふた・足湯の像（口からお湯）" }, { p: "politoed", kind: "ポケふた・足湯の像" }, { p: "poliwag", kind: "ポケふた・湯おけの中の像" },
+      { p: "pikachu", kind: "入口の像（タマゴといっしょ）" }, { p: "vaporeon", kind: "足湯の像" },
+      { p: "psyduck", kind: "足湯の像（タマゴといっしょ）" }, { p: "quaxly", kind: "足湯の像（コダックのとなり）" },
     ],
-    note: "足湯の入口にポケふた。足湯は7:00〜19:00（像には触れない・乗らない）。ラリーのスタンプは近くの和倉温泉お祭り会館（9:00〜17:00、第2・4水曜休）。",
+    note: "足湯の入口にポケふた。足湯の中に7体の像と、障子の壁にもたくさんのポケモン。7:00〜19:00・無料（像には触れない・乗らない）。ラリーのスタンプは近くの和倉温泉お祭り会館（9:00〜17:00、第2・4水曜休）。",
   },
   {
     id: "togi", area: "志賀町", name: "道の駅とぎ海街道",
     lat: 37.139152, lng: 136.724847, pokefuta: true,
-    finds: [ { p: "kilowattrel", kind: "ポケふた" }, { p: "gorebyss", kind: "ポケふた" } ],
-    note: "「世界一長いベンチ」の近く。カイデンのポケふたは全国でここだけ。スタンプは道の駅（9:00〜17:00、冬季は16:00まで）。",
+    finds: [
+      { p: "kilowattrel", kind: "ポケふた／世界一長いベンチ展望台のフォトスポット" }, { p: "gorebyss", kind: "ポケふた" },
+      { p: "pikachu", kind: "世界一長いベンチ展望台のフォトスポット" },
+    ],
+    note: "「世界一長いベンチ」の近く。展望台にはピカチュウとカイデンのデジタルフォトスポットも。カイデンのポケふたは全国でここだけ。スタンプは道の駅（9:00〜17:00、冬季は16:00まで）。",
   },
   {
     id: "anamizu", area: "穴水町", name: "穴水駅",
@@ -66,8 +78,11 @@ const SPOTS = [
   {
     id: "yanagida", area: "能登町", name: "柳田植物公園",
     lat: 37.333975, lng: 137.138718, pokefuta: true,
-    finds: [ { p: "lotad", kind: "ポケふた" }, { p: "minior", kind: "ポケふた" }, { p: "roselia", kind: "ポケふた" } ],
-    note: "入園無料の公園。スタンプもここ。",
+    finds: [
+      { p: "lotad", kind: "ポケふた" }, { p: "minior", kind: "ポケふた／なかよしハウスの光るクッション" }, { p: "roselia", kind: "ポケふた" },
+      { p: "metapod", kind: "なかよしハウスのすべり台" }, { p: "feebas", kind: "なかよしハウスのスイング" },
+    ],
+    note: "入園無料の公園。スタンプもここ。ふれあいハウス内の「ポケモン なかよしハウス」は9:30〜17:30（木曜休）。",
   },
   {
     id: "suzu", area: "珠洲市", name: "見附島（見附公園・見附海水浴場）",
@@ -85,16 +100,28 @@ const SPOTS = [
     note: "ゲッコウガとダルマッカの輪島塗の蒔絵皿（35cm）も無料展示。スタンプは道の駅（9:00〜17:00）。※ポケふた公式サイトでは「輪島市文化会館」表記（すぐ近く）。",
   },
   {
+    id: "senmaida", area: "輪島市", name: "白米千枚田（道の駅千枚田ポケットパーク）",
+    lat: 37.42555, lng: 136.99693,
+    finds: [ { p: "lucario", kind: "フォトスポットのモニュメント" }, { p: "fuecoco", kind: "フォトスポットのモニュメント" } ],
+    note: "走るポーズのルカリオとホゲータのモニュメント。デジタルフォトスポット（スマホで撮影）もあり。道の駅輪島から車で約20分。",
+  },
+  {
+    id: "aquarium", area: "七尾市（能登島）", name: "のとじま水族館",
+    lat: null, lng: null, query: "のとじま水族館",
+    finds: [ { p: "pikachu", kind: "ピカチュウフォトスポット（写真パネル）" } ],
+    note: "ピカチュウとみずタイプのポケモンの写真パネル。12/1〜3/19は9:00〜16:30（入館料が必要）。",
+  },
+  {
     id: "kanazawa", area: "金沢市（ボーナス）", name: "国立工芸館",
     lat: 36.559162, lng: 136.661926, pokefuta: true, bonus: true,
     finds: [ { p: "milotic", kind: "ポケふた" } ],
     note: "金沢を通るならぜひ。入口左の芝生、チケット売り場の手前なので無料で見られる。",
   },
   {
-    id: "kiriko", area: "能登6市町を巡回（ボーナス）", name: "ポケモンこどもキリコ",
-    lat: null, lng: null, bonus: true,
-    finds: [ { p: "pikachu", kind: "キリコ" }, { p: "charmander", kind: "キリコ" }, { p: "sprigatito", kind: "キリコ" } ],
-    note: "場所が決まっていないレアスポット。どこかで出会えたらラッキー！",
+    id: "kiriko", area: "輪島市（空港で展示・ボーナス）", name: "ポケモンこどもキリコ",
+    lat: 37.29508, lng: 136.95491, bonus: true,
+    finds: [ { p: "pikachu", kind: "キリコ" }, { p: "sprigatito", kind: "キリコ" }, { p: "hooh", kind: "キリコの天井" } ],
+    note: "7月から空港で展示中（お祭りに出ている期間は不在）。ホウオウは天井を見上げてさがそう。",
   },
 ];
 

@@ -1,7 +1,9 @@
 (() => {
   const KEY = "notoDex.v1";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const state = Object.assign({ trainer: "", found: {}, imgMode: "official", myMaps: "" }, load());
+  const state = Object.assign({ trainer: "", found: {}, flying: {}, imgMode: "official", myMaps: "" }, load());
+  if (!state.flying) state.flying = {};
+  const FLY = (typeof FLYING !== "undefined" ? FLYING : []).map((f) => ({ ...f, id: "f" + f.no, dex: f.no }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
   const $ = (s) => document.querySelector(s);
@@ -23,7 +25,7 @@
   const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, f.p)]);
 
   function imgSrc(p) {
-    if (state.imgMode === "official") return OFFICIAL_IMG(p.img);
+    if (state.imgMode === "official") return p.img ? OFFICIAL_IMG(p.img) : null;
     if (state.imgMode === "local") return `img/${String(p.no).padStart(4, "0")}.png`;
     return null;
   }
@@ -32,13 +34,16 @@
     if (!src) return `<div class="ball ${found ? "" : "sil"}"></div>`;
     return `<img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer" class="${found ? "" : "sil"}" onerror="this.outerHTML='<div class=&quot;ball ${found ? "" : "sil"}&quot;></div>'">`;
   }
-  const gmapsLink = (s) => `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+  const gmapsLink = (s) => `https://www.google.com/maps/search/?api=1&query=${s.query ? encodeURIComponent(s.query) : `${s.lat},${s.lng}`}`;
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
   // ---------- 図鑑 ----------
   let filter = "all";
+  let dexMode = "noto";
   function renderDex() {
     const grid = $("#dexGrid");
+    $("#flyingHead").hidden = dexMode !== "flying";
+    if (dexMode === "flying") return renderFlying(grid);
     grid.innerHTML = POKEMON.map((p0) => {
       const p = byId[p0.id]; const f = isFound(p.id);
       if (filter === "found" && !f) return "";
@@ -49,6 +54,38 @@
         <div class="nm">${f ? esc(p.name) : "？？？"}</div>
       </div>`;
     }).join("") || `<p class="hint">まだいないよ</p>`;
+  }
+
+  function renderFlying(grid) {
+    const n = FLY.filter((f) => state.flying[f.no]).length;
+    $("#flyingHead").innerHTML = `のと里山ポケモン・ウィズ・ユー空港には、ひこうタイプのポケモンが全111種（メガシンカ・リージョンフォーム等を除く）かくれています。壁・柱・アート・オブジェからさがそう！<br><b>${n} / ${FLY.length}</b> 種 みつけた ${n === FLY.length ? "🏆 ひこうマスター！" : ""}`;
+    grid.innerHTML = FLY.map((f) => {
+      const ok = !!state.flying[f.no];
+      if (filter === "found" && !ok) return "";
+      if (filter === "notfound" && ok) return "";
+      return `<div class="card ${ok ? "found" : ""}" data-fly="${f.no}">
+        <span class="num">No.${String(f.no).padStart(4, "0")}</span>
+        <div class="pic">${picHTML(f, ok)}</div>
+        <div class="nm">${ok ? esc(f.name) : "？？？"}</div>
+      </div>`;
+    }).join("") || `<p class="hint">まだいないよ</p>`;
+  }
+  function openFlying(no) {
+    const f = FLY.find((x) => x.no === no); const t = state.flying[no];
+    $("#sheetContent").innerHTML = `
+      <div class="detail-head">
+        <div class="pic">${picHTML(f, !!t)}</div>
+        <div>
+          <div class="no">全国 No.${String(f.no).padStart(4, "0")} ／ 空港ひこう図鑑</div>
+          <h2>${t ? esc(f.name) : "？？？"}</h2>
+          ${t ? `<div class="when">✓ ${fmt(t)} に とうろく</div>` : `<div class="hint">空港のどこかに いるはず…（シルエットがヒント）</div>`}
+        </div>
+      </div>
+      <div class="acts" style="margin-top:14px;display:flex;gap:8px">
+        ${t ? `<button class="btn ghost" data-flyundo="${no}">取り消す</button>` : `<button class="btn ok" data-flyfind="${no}">空港で みつけた！</button>`}
+      </div>`;
+    $("#sheet").hidden = false;
+    currentSheet = { type: "fly", id: no };
   }
 
   function renderProgress() {
@@ -93,7 +130,7 @@
           <div class="acts">
             ${t ? `<button class="btn small ghost" data-undo="${s.id}" data-p="${pid}">取り消す</button>`
                 : `<button class="btn small ok" data-find="${s.id}" data-p="${pid}">ここで みつけた！</button>`}
-            ${s.lat ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップ</a>` : ""}
+            ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップ</a>` : ""}
           </div>
           ${t ? `<div class="when">✓ ${fmt(t)} に とうろく</div>` : ""}
         </div>`;
@@ -120,7 +157,7 @@
           </div></div>`;
       }).join("")}
       </div>
-      ${s.lat ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップで開く</a>` : ""}`;
+      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップで開く</a>` : ""}`;
     $("#sheet").hidden = false;
     currentSheet = { type: "spot", id: sid };
   }
@@ -138,13 +175,14 @@
   }
   function reopen() {
     if (!currentSheet) return;
+    if (currentSheet.type === "fly") return openFlying(currentSheet.id);
     currentSheet.type === "spot" ? openSpot(currentSheet.id) : openPokemon(currentSheet.id);
   }
 
   function celebrate(p) {
     const src = imgSrc(p);
     $("#celImg").innerHTML = src ? `<img src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;ball&quot; style=&quot;width:100%&quot;></div>'">` : `<div class="ball" style="width:100%"></div>`;
-    $("#celText").innerHTML = `やったー！<br>${esc(p.name)} を<br>のと図鑑に とうろくした！`;
+    $("#celText").innerHTML = `やったー！<br>${esc(p.name)} を<br>${p.id && p.id[0] === "f" && /^f\d+$/.test(p.id) ? "空港ひこう図鑑" : "のと図鑑"}に とうろくした！`;
     $("#celebrate").hidden = false;
     if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   }
@@ -159,7 +197,7 @@
           <span class="stamp ${spotAny(s) ? "on" : ""}">${done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
         <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
-        ${s.lat ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()">Googleマップで開く</a>` : ""}
+        ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()">Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
   }
@@ -209,8 +247,19 @@
   function refreshAll() { renderProgress(); renderDex(); renderSpots(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-find],[data-undo],[data-p].card,[data-spot],[data-openspot],[data-tab],[data-filter]");
+    const t = e.target.closest("[data-find],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
     if (!t) return;
+    if (t.dataset.flyfind) {
+      const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
+      return celebrate(FLY.find((x) => x.no === no));
+    }
+    if (t.dataset.flyundo) { delete state.flying[+t.dataset.flyundo]; save(); renderDex(); return reopen(); }
+    if (t.dataset.fly) return openFlying(+t.dataset.fly);
+    if (t.dataset.dex) {
+      dexMode = t.dataset.dex;
+      document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
+      return renderDex();
+    }
     if (t.dataset.find) return markFound(t.dataset.find, t.dataset.p);
     if (t.dataset.undo) return undo(t.dataset.undo, t.dataset.p);
     if (t.dataset.openspot) { e.preventDefault(); return openSpot(t.dataset.openspot); }
@@ -239,7 +288,7 @@
   const mm = $("#myMapsInput"); mm.value = state.myMaps;
   mm.onchange = () => { state.myMaps = mm.value; save(); renderMyMaps(); };
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; save(); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; save(); refreshAll(); }
   };
   $("#routeLink").href = routeLink();
 
