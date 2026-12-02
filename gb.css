@@ -98,3 +98,8 @@ html.gb .btn.small{font-size:13px}
 html.gb .radios label{background:var(--gb0);border:3px solid var(--gb3)}
 html.gb .radios label:has(input:checked){background:var(--gb3);color:var(--gb0)}
 html.gb .radios input{accent-color:var(--gb3)}
+html.gb .radios input{border-radius:50%!important;border:3px solid currentColor}
+html.gb .radios input::before{border-radius:50%!important}
+html.gb .radios label:has(input:checked) input{color:var(--gb0)}
+html.gb .radios input{width:22px!important;height:22px}html.gb .radios input::before{width:8px;height:8px}
+html.gb .radios input{background:transparent!important}
