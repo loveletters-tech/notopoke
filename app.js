@@ -751,6 +751,13 @@
 
   const ti = $("#trainerInput"); ti.value = state.trainer;
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
+  const applyTheme = () => {
+    document.documentElement.classList.toggle("gb", state.theme === "gb");
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#f4f4ec" : "#d62f2f";
+    requestAnimationFrame(() => placeAll(false));
+  };
+  const th = $("#themeSel"); th.value = state.theme || ""; applyTheme();
+  th.onchange = () => { state.theme = th.value; save(); applyTheme(); };
   const im = $("#imgMode"); im.value = state.imgMode;
   im.onchange = () => { state.imgMode = im.value; save(); refreshAll(); };
   const mm = $("#myMapsInput"); mm.value = state.myMaps;
