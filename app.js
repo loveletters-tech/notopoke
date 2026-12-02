@@ -759,7 +759,7 @@
   function pixIcon(el) {
     const n = PX[el.textContent.trim()];
     if (!n) { el.classList.remove("px"); return; }
-    el.style.setProperty("--px", `url("px/${n}.svg?v=53")`);
+    el.style.setProperty("--px", `url("px/${n}.svg?v=54")`);
     el.classList.add("px");
   }
   const pixAll = (root) => root.querySelectorAll && root.querySelectorAll(".ms").forEach(pixIcon);
