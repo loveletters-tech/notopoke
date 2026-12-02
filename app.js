@@ -58,7 +58,7 @@
 
   function renderFlying(grid) {
     const n = FLY.filter((f) => state.flying[f.no]).length;
-    $("#flyingHead").innerHTML = `のと里山ポケモン・ウィズ・ユー空港には、ひこうタイプのポケモンが全111種（メガシンカ・リージョンフォーム等を除く）かくれています。壁・柱・アート・オブジェからさがそう！<br><b>${n} / ${FLY.length}</b> 種 みつけた ${n === FLY.length ? "🏆 ひこうマスター！" : ""}`;
+    $("#flyingHead").innerHTML = `のと里山ポケモン・ウィズ・ユー空港には、ひこうタイプのポケモンが全111種（メガシンカ・リージョンフォーム等を除く）かくれています。壁・柱・アート・オブジェからさがそう！<br><b>${n} / ${FLY.length}</b> 種 みつけた `;
     grid.innerHTML = FLY.map((f) => {
       const ok = !!state.flying[f.no];
       if (filter === "found" && !ok) return "";
@@ -78,7 +78,7 @@
         <div>
           <div class="no">全国 No.${String(f.no).padStart(4, "0")} ／ 空港ひこう図鑑</div>
           <h2>${t ? esc(f.name) : "？？？"}</h2>
-          ${t ? `<div class="when">✓ ${fmt(t)} に とうろく</div>` : `<div class="hint">空港のどこかに いるはず…（シルエットがヒント）</div>`}
+          ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : `<div class="hint">空港のどこかに いるはず…（シルエットがヒント）</div>`}
         </div>
       </div>
       <div class="acts" style="margin-top:14px;display:flex;gap:8px">
@@ -100,7 +100,7 @@
     $("#bar").style.width = `${Math.round((seenMain / main.length) * 100)}%`;
     const r = seenMain / main.length;
     $("#rank").textContent =
-      r === 1 ? "🏆 のと図鑑 完成！ あなたは のとマスター！" :
+      r === 1 ? "のと図鑑 完成！ あなたは のとマスター！" :
       r >= 0.75 ? "あと少し！ 能登のポケモン博士まで もうひといき" :
       r >= 0.5 ? "いい調子！ 半分以上 みつけたよ" :
       r > 0 ? "冒険スタート！ どんどん さがそう" :
@@ -130,9 +130,9 @@
           <div class="acts">
             ${t ? `<button class="btn small ghost" data-undo="${s.id}" data-p="${pid}">取り消す</button>`
                 : `<button class="btn small ok" data-find="${s.id}" data-p="${pid}">ここで みつけた！</button>`}
-            ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップ</a>` : ""}
+            ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms sm">near_me</span>Googleマップ</a>` : ""}
           </div>
-          ${t ? `<div class="when">✓ ${fmt(t)} に とうろく</div>` : ""}
+          ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : ""}
         </div>`;
       }).join("")}</div>`;
     $("#sheet").hidden = false;
@@ -157,7 +157,7 @@
           </div></div>`;
       }).join("")}
       </div>
-      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}">Googleマップで開く</a>` : ""}`;
+      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}`;
     $("#sheet").hidden = false;
     currentSheet = { type: "spot", id: sid };
   }
@@ -197,7 +197,7 @@
           <span class="stamp ${spotAny(s) ? "on" : ""}">${done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
         <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
-        ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()">Googleマップで開く</a>` : ""}
+        ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
   }
