@@ -759,7 +759,7 @@
   function pixIcon(el) {
     const n = PX[el.textContent.trim()];
     if (!n) { el.classList.remove("px"); return; }
-    el.style.setProperty("--px", `url("px/${n}.svg?v=55")`);
+    el.style.setProperty("--px", `url("px/${n}.svg?v=56")`);
     el.classList.add("px");
   }
   const pixAll = (root) => root.querySelectorAll && root.querySelectorAll(".ms").forEach(pixIcon);
@@ -790,4 +790,13 @@
   refreshAll();
   placeAll(false);
   loadPhotos().then(() => { if (Object.keys(photoURL).length) refreshAll(); });
+})();
+
+// 初代ふうテーマの文字入力：入力した文字数ぶんの下線を濃くする（CSSの --len）
+(() => {
+  const setLen = (el) => el.style.setProperty("--len", [...el.value].length);
+  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("#trainerInput,#lockPass")) setLen(e.target); });
+  new MutationObserver(() => document.querySelectorAll("#trainerInput,#lockPass").forEach((el) => { if (!el.dataset.len) { el.dataset.len = 1; setLen(el); } }))
+    .observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll("#trainerInput,#lockPass").forEach(setLen);
 })();
