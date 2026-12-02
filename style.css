@@ -206,3 +206,26 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .btn{white-space:nowrap}
 .detail-head>div:last-child{min-width:0}
 .savephoto{margin-top:10px}
+
+/* ===== しょうじょう（図鑑完成） ===== */
+.cert-open{display:flex;margin:10px auto 0}
+.cert{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:rgba(20,10,20,.75)}
+.cert[hidden]{display:none}
+.cert-frame{width:100%;max-width:520px;padding:14px 12px;border-radius:4px;image-rendering:pixelated;
+  background:repeating-linear-gradient(-45deg,#e9a0b4 0 10px,#d9718b 10px 16px,#e9a0b4 16px 26px,#ead2e6 26px 32px);
+  box-shadow:0 0 0 4px #c86078,0 10px 40px rgba(0,0,0,.5);animation:certIn .5s steps(6) both}
+@keyframes certIn{from{opacity:0;transform:scale(.9)}}
+.cert-label{font-family:"DotGothic16",monospace;text-align:center;color:#fbe7ee;font-size:15px;letter-spacing:.2em;margin:0 0 10px;text-shadow:2px 2px 0 #b0506a}
+.cert-label.bottom{margin:10px 0 0;font-size:12px;letter-spacing:.12em}
+.cert-paper{background:#dfe4ec;padding:20px 18px 18px;border:3px solid #d16d88;outline:3px double #8a6fa0;outline-offset:-9px;
+  font-family:"DotGothic16",monospace;color:#2a2a2a;font-size:17px;line-height:1.9;letter-spacing:.06em;
+  -webkit-font-smoothing:none;font-smooth:never}
+.cert-paper p{margin:0}
+.cert-title{text-align:center;font-size:19px;margin-bottom:6px!important;display:flex;justify-content:center;align-items:center;gap:10px}
+.cert-title i{width:10px;height:10px;border-radius:50%;background:#e8a272;display:inline-block}
+.cert-name{display:flex;justify-content:space-between;padding:0 6px;margin-bottom:12px!important}
+.cert-body{white-space:pre-wrap;min-height:7.6em}
+.cert-sign{text-align:right;margin-top:10px!important;min-height:3.8em;white-space:pre-wrap}
+.cert-body.typing::after{content:"▼";display:inline-block;margin-left:2px;animation:blinkc .6s steps(1) infinite;font-size:.8em}
+@keyframes blinkc{50%{opacity:0}}
+@media (max-width:380px){.cert-paper{font-size:15px;padding:16px 12px}}

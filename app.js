@@ -179,6 +179,29 @@
     currentSheet = { type: "fly", id: no };
   }
 
+  // ---------- しょうじょう ----------
+  const mainDone = () => POKEMON.filter((p) => !p.bonus).every((p) => isFound(p.id));
+  let typingTimer = null;
+  function typeText(el, text, speed, done) {
+    let i = 0; el.textContent = ""; el.classList.add("typing");
+    const tick = () => {
+      el.textContent = text.slice(0, ++i);
+      if (i < text.length) typingTimer = setTimeout(tick, text[i - 1] === "\n" ? speed * 6 : speed);
+      else { el.classList.remove("typing"); done && done(); }
+    };
+    tick();
+  }
+  function showCert() {
+    clearTimeout(typingTimer);
+    const d = new Date(state.completedAt || Date.now());
+    $("#certName").textContent = `${state.trainer || "？？？"}　さま`;
+    $("#certSign").textContent = "";
+    $("#cert").hidden = false;
+    const body = "あなたは　のと　ポケモンずかんを\nみごと　かんせい　させました！\nその　いだいな　こうせきを\nしょうめい　します";
+    typeText($("#certBody"), body, 55, () =>
+      typeText($("#certSign"), `${d.getFullYear()}ねん ${d.getMonth() + 1}がつ ${d.getDate()}にち\nのと　ポケモンずかん`, 40));
+  }
+
   function renderProgress() {
     const main = POKEMON.filter((p) => !p.bonus);
     const seen = POKEMON.filter((p) => isFound(p.id)).length;
@@ -196,6 +219,7 @@
       r >= 0.5 ? "いい調子！ 半分以上 みつけたよ" :
       r > 0 ? "冒険スタート！ どんどん さがそう" :
       "能登のどこかに ポケモンが かくれているよ";
+    $("#certBtn").hidden = !mainDone();
     $("#trainerLine").textContent = `トレーナー：${state.trainer || "？？？"}`;
   }
 
@@ -263,11 +287,12 @@
     refreshAll();
     reopen();
     if (wasNew) celebrate(byId[pid], photoURL[fkey(sid, pid)]);
+    if (wasNew && mainDone() && !state.completedAt) { state.completedAt = Date.now(); save(); pendingCert = true; }
   }
   async function undo(sid, pid) {
     const k = fkey(sid, pid);
     if (photoURL[k] && !confirm("証拠写真も消えます。取り消しますか？")) return;
-    delete state.found[k]; save(); await deletePhoto(k); refreshAll(); reopen();
+    delete state.found[k]; if (!mainDone()) delete state.completedAt; save(); await deletePhoto(k); refreshAll(); reopen();
   }
   function reopen() {
     if (!currentSheet) return;
@@ -411,7 +436,13 @@
   });
   $("#sheetClose").onclick = () => { $("#sheet").hidden = true; currentSheet = null; };
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") { $("#sheet").hidden = true; currentSheet = null; } });
-  $("#celOk").onclick = () => ($("#celebrate").hidden = true);
+  let pendingCert = false;
+  $("#celOk").onclick = () => {
+    $("#celebrate").hidden = true;
+    if (pendingCert) { pendingCert = false; $("#sheet").hidden = true; currentSheet = null; setTimeout(showCert, 250); }
+  };
+  $("#certBtn").onclick = showCert;
+  $("#certClose").onclick = () => { clearTimeout(typingTimer); $("#cert").hidden = true; };
 
   const ti = $("#trainerInput"); ti.value = state.trainer;
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
@@ -420,7 +451,7 @@
   const mm = $("#myMapsInput"); mm.value = state.myMaps;
   mm.onchange = () => { state.myMaps = mm.value; save(); renderMyMaps(); };
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
   $("#routeLink").href = routeLink();
 
