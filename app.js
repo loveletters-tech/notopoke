@@ -106,8 +106,20 @@
   });
   const proofHTML = (sid, pid) => {
     const u = photoURL[fkey(sid, pid)];
-    return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>` : "";
+    return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>
+      <button class="btn small ghost savephoto" data-save="${sid}" data-p="${pid}"><span class="ms sm">download</span>写真に保存</button>` : "";
   };
+  // 端末の「写真」へ保存：共有シート（画像を保存）→ 使えなければダウンロード
+  async function exportPhoto(sid, pid) {
+    const u = photoURL[fkey(sid, pid)]; if (!u) return;
+    const blob = await fetch(u).then((r) => r.blob());
+    const spot = SPOTS.find((x) => x.id === sid); const name = byId[pid].name;
+    const file = new File([blob], `noto-pokedex-${byId[pid].no}-${sid}.jpg`, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: `${name}（${spot.name}）` }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  }
   const findButtons = (sid, pid, label) => `
     <button class="btn small ok" data-find="${sid}" data-p="${pid}"><span class="ms sm">photo_camera</span>${label}</button>
     <button class="btn small ghost" data-findnophoto="${sid}" data-p="${pid}">写真なしで</button>`;
@@ -353,7 +365,7 @@
   function refreshAll() { renderProgress(); renderDex(); renderSpots(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
+    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -366,6 +378,7 @@
       document.querySelectorAll("[data-dex]").forEach((b) => b.classList.toggle("on", b === t));
       return renderDex();
     }
+    if (t.dataset.save) return exportPhoto(t.dataset.save, t.dataset.p);
     if (t.dataset.find) return askPhoto(t.dataset.find, t.dataset.p);
     if (t.dataset.rephoto) return askPhoto(t.dataset.rephoto, t.dataset.p);
     if (t.dataset.findnophoto) return markFound(t.dataset.findnophoto, t.dataset.p);
