@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="dex-top">
@@ -38,6 +38,7 @@
   <section id="tab-dex" class="tab active">
     <p id="flyingHead" class="flying-head" hidden></p>
     <div class="filter">
+      <span class="indicator" aria-hidden="true"></span>
       <button data-filter="all" class="on">ぜんぶ</button>
       <button data-filter="found">みつけた</button>
       <button data-filter="notfound">まだ</button>
@@ -80,6 +81,7 @@
 </main>
 
 <nav class="tabs glass">
+  <span class="indicator" aria-hidden="true"></span>
   <button data-tab="dex" class="on"><span class="ms">menu_book</span>ずかん</button>
   <button data-tab="map"><span class="ms">map</span>マップ</button>
   <button data-tab="spots"><span class="ms">location_on</span>スポット</button>
@@ -102,7 +104,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
