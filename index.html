@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2a0d12">
+<meta name="theme-color" content="#e8462f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
@@ -12,20 +12,19 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 <header class="dex-top">
-  <div class="lens"><span></span></div>
-  <div class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+  <div class="eyes" aria-hidden="true"><span class="eye"><i></i></span><span class="eye"><i></i></span></div>
   <div class="title">
     <h1>能登ポケモン図鑑</h1>
     <p id="trainerLine">トレーナー：？？？</p>
   </div>
+  <svg class="bolt" viewBox="0 0 34 46" aria-hidden="true"><path d="M20 1 3 26h12l-4 19 20-28H19z" fill="#5fd4ff" stroke="#0c4f8a" stroke-width="2.5" stroke-linejoin="round"/></svg>
 </header>
 
-<section class="progress-card glass">
+<section class="progress-card">
   <div class="counts">
     <div><b id="seenCount">0</b><small>みつけた</small></div>
     <div><b id="totalCount">0</b><small>のと図鑑</small></div>
@@ -35,7 +34,7 @@
   <p id="rank" class="rank"></p>
 </section>
 
-<main class="glass">
+<main>
   <section id="tab-dex" class="tab active">
     <p id="flyingHead" class="flying-head" hidden></p>
     <div class="filter">
@@ -103,7 +102,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
