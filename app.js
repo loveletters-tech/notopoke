@@ -402,9 +402,26 @@
     if (!map || !TRIP || routeLayers.length) return;
     TRIP.forEach((day) => {
       const pts = day.stops.map(stopLL).filter(Boolean);
-      routeLayers.push(L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
-        .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`));
+      const line = L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null }).addTo(map)
+        .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
+      routeLayers.push(line);
+      roadRoute(pts).then((road) => { if (road && routeLayers.includes(line)) line.setLatLngs(road); });
     });
+  }
+  // 道路に沿ったルート（OSRM）。取れなければ直線のまま。結果はこの端末に保存して次回は通信しない
+  async function roadRoute(pts) {
+    if (pts.length < 2) return null;
+    const coords = pts.map(([a, b]) => `${b.toFixed(5)},${a.toFixed(5)}`).join(";");
+    const ck = "notoDex.road." + coords;
+    try { const c = localStorage.getItem(ck); if (c) return JSON.parse(c); } catch {}
+    try {
+      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+      const j = await r.json();
+      if (j.code !== "Ok") return null;
+      const ll = j.routes[0].geometry.coordinates.map(([x, y]) => [+y.toFixed(5), +x.toFixed(5)]);
+      try { localStorage.setItem(ck, JSON.stringify(ll)); } catch {}
+      return ll;
+    } catch { return null; }
   }
   function setRouteButtons() {
     const on = !!TRIP;
@@ -440,7 +457,7 @@
                 <p>${esc(st.note)}</p>
                 <div class="acts">
                   <a class="btn small ghost" target="_blank" rel="noopener" href="${stopMapLink(st)}"><span class="ms sm">near_me</span>Googleマップ</a>
-                  ${sp ? `<button class="btn small ghost" data-openspot="${sp.id}"><span class="ms sm">catching_pokemon</span>ポケモン ${n}/${sp.finds.length}</button>` : ""}
+                  ${sp ? `<button class="btn small ghost" data-openspot="${sp.id}"><i class="mini-ball"></i>ポケモン ${n}/${sp.finds.length}</button>` : ""}
                 </div>
               </div>
             </li>`;
