@@ -143,3 +143,5 @@ html.gb .cel-img img{image-rendering:pixelated}
 html.gb .pic img.sil{opacity:.85}
 /* シルエットは真っ黒ではなく、図鑑の色になじむ中間色で */
 html.gb .pic img.sil{filter:url(#gbsil)!important;opacity:1}
+/* 初代はアニメーションなしでパッと切り替え */
+html.gb *,html.gb *::before,html.gb *::after{transition:none!important;animation:none!important}
