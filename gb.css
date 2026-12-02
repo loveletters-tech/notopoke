@@ -110,13 +110,13 @@ html.gb .ms.px{color:inherit;width:1em;height:1em;display:inline-block;flex:none
 
 /* ===== 初代（ゲームボーイ）のウィンドウ枠：ドットで角を丸めた二重線（px/frame.svg を9分割で引き伸ばし） ===== */
 html.gb main,html.gb .progress-card,html.gb .sheet-body,html.gb .plan-ov,html.gb .info,html.gb .tl-card,html.gb .tabs,html.gb .tip,html.gb .dex-top,html.gb .leaflet-popup-content-wrapper{
-  border:12px solid transparent!important;border-image:url(px/frame.svg?v=48) 6 fill / 12px stretch!important;background:transparent!important;outline:0!important}
+  border:12px solid transparent!important;border-image:url(px/frame.svg?v=49) 6 fill / 12px stretch!important;background:transparent!important;outline:0!important}
 html.gb .card,html.gb .spot-card,html.gb .spot-row,html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .ck,html.gb .filter,
 html.gb .btn,html.gb .btn.ghost,html.gb .btn.danger,html.gb .btn.day1,html.gb .btn.day2,html.gb .day-route,html.gb .off-chip,html.gb .pop-off,
 html.gb .legend button,html.gb .radios label,html.gb .close,html.gb .panel input:not([type=radio]),html.gb .lock input[type=password],html.gb .detail-head .pic,html.gb .proof,html.gb .map{
-  border:6px solid transparent!important;border-image:url(px/btn.svg?v=48) 3 fill / 6px stretch!important;background:transparent!important;outline:0!important}
+  border:6px solid transparent!important;border-image:url(px/btn.svg?v=49) 3 fill / 6px stretch!important;background:transparent!important;outline:0!important}
 html.gb .btn.ok,html.gb .off-chip.on,html.gb .pop-off.on,html.gb .radios label:has(input:checked),html.gb .btn:active,html.gb .day-date,html.gb .tl-star,html.gb .off-tag{
-  border-image:url(px/btn-on.svg?v=48) 3 fill / 6px stretch!important;background:transparent!important;color:var(--gb0)!important}
+  border-image:url(px/btn-on.svg?v=49) 3 fill / 6px stretch!important;background:transparent!important;color:var(--gb0)!important}
 html.gb .day-date,html.gb .tl-star,html.gb .off-tag{border:4px solid transparent!important;border-image-width:4px!important}
 html.gb .card.off,html.gb .spot-card.off{opacity:.6}
 html.gb main{padding:8px}
@@ -150,9 +150,9 @@ html.gb *,html.gb *::before,html.gb *::after{transition:none!important;animation
 html.gb .leaflet-container{background:var(--gb0)}
 html.gb .leaflet-tile-pane{filter:none}
 html.gb img.leaflet-tile{filter:grayscale(1) contrast(.62) brightness(.83) sepia(1) saturate(.65) hue-rotate(22deg)!important}
-html.gb .pin{border:0!important;background:url(px/pin.svg?v=48) center/100% no-repeat!important;image-rendering:pixelated;width:28px;height:28px}
-html.gb .pin.done{background-image:url(px/pin-done.svg?v=48)!important}
-html.gb .pin.off{background-image:url(px/pin-off.svg?v=48)!important;opacity:1;filter:none}
+html.gb .pin{border:0!important;background:url(px/pin.svg?v=49) center/100% no-repeat!important;image-rendering:pixelated;width:28px;height:28px}
+html.gb .pin.done{background-image:url(px/pin-done.svg?v=49)!important}
+html.gb .pin.off{background-image:url(px/pin-off.svg?v=49)!important;opacity:1;filter:none}
 html.gb .leaflet-control-zoom{border:0!important}
 html.gb .leaflet-control-zoom a{background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important;font-family:"DotGothic16",monospace}
 html.gb .leaflet-control-zoom a+a{border-top:0!important}
@@ -163,7 +163,7 @@ html.gb .legend button[data-route="d1"] i{background:var(--gb3)!important}
 html.gb .legend button[data-route="d2"] i{background:repeating-linear-gradient(90deg,var(--gb2) 0 4px,transparent 4px 7px)!important}
 
 /* ===== 選択中は黒く反転させず、▶ カーソルで指す（初代のメニューと同じ） ===== */
-html.gb{--cur:url(px/cursor.svg?v=48)}
+html.gb{--cur:url(px/cursor.svg?v=49)}
 html.gb .tabs .indicator,html.gb .filter .indicator{display:none!important}
 html.gb .tabs button,html.gb .tabs button.on,html.gb .filter button,html.gb .filter button.on{color:var(--gb3)!important;background:none!important}
 html.gb .tabs button.on::before,html.gb .filter button.on::before,html.gb .legend button:not(.off)::before,
@@ -174,7 +174,7 @@ html.gb .tabs button.on::before{left:2px;width:7px;height:13px;margin-top:-7px}
 html.gb .tabs button{position:relative}
 html.gb .filter button{position:relative}
 html.gb .btn{position:relative}
-html.gb .btn.ok,html.gb .btn:active,html.gb .pop-off.on{border-image:url(px/btn.svg?v=48) 3 fill / 6px stretch!important;color:var(--gb3)!important}
+html.gb .btn.ok,html.gb .btn:active,html.gb .pop-off.on{border-image:url(px/btn.svg?v=49) 3 fill / 6px stretch!important;color:var(--gb3)!important}
 html.gb .legend button,html.gb .pop-off{position:relative;padding-left:14px}
 html.gb .legend button.off{color:var(--gb2)!important;background:transparent!important}
 html.gb .pop-off .ms,html.gb .off-chip .ms{display:none}
@@ -188,7 +188,7 @@ html.gb .off-chip.on::before{left:2px}
 
 /* 設定：項目ごとではなくカテゴリごとにウィンドウ枠 */
 html.gb .panel>label,html.gb .panel>fieldset.radios,html.gb .panel>.off-set{
-  display:block;border:12px solid transparent!important;border-image:url(px/frame.svg?v=48) 6 fill / 12px stretch!important;
+  display:block;border:12px solid transparent!important;border-image:url(px/frame.svg?v=49) 6 fill / 12px stretch!important;
   padding:4px 6px!important;margin:0 0 12px!important;min-width:0}
 html.gb .radios legend{float:left;width:100%;margin:0 0 4px;font-size:13px}
 html.gb .radios label{border:0!important;border-image:none!important;background:transparent!important;padding:6px 0 6px 2px!important;margin:0!important;color:var(--gb3)!important}
@@ -198,3 +198,14 @@ html.gb .radios input::before{clip-path:none!important;width:7px!important;heigh
 html.gb .off-set h3{margin-top:4px}
 html.gb .radios label:has(input:checked),html.gb .off-chips .off-chip.on{border:0!important;border-image:none!important;background:transparent!important;color:var(--gb3)!important}
 html.gb .radios label:has(input:checked) input{color:var(--gb3)!important}
+
+/* 文字入力：初代の名前入力のように1文字ごとの下線（全角1文字=16px＋すきま6px） */
+html.gb #trainerInput,html.gb .lock input[type=password]{
+  border:0!important;border-image:none!important;outline:0!important;border-radius:0;
+  font-size:16px;line-height:1;letter-spacing:6px;padding:6px 0 8px!important;text-align:left;
+  width:calc(var(--n) * 22px)!important;max-width:100%;
+  background:repeating-linear-gradient(90deg,var(--gb3) 0 16px,transparent 16px 22px) left bottom/100% 3px no-repeat!important}
+html.gb #trainerInput{--n:12}
+html.gb .lock input[type=password]{--n:15;--cw:11px;letter-spacing:3px;width:calc(15 * 11px)!important;margin-left:auto;margin-right:auto;
+  background:repeating-linear-gradient(90deg,var(--gb3) 0 8px,transparent 8px 11px) left bottom/100% 3px no-repeat!important}
+html.gb #trainerInput::placeholder{color:var(--gb1)}
