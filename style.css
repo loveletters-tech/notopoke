@@ -188,3 +188,12 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .sheet-body{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important}
 #sheetContent{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:20px 16px calc(24px + env(safe-area-inset-bottom));max-height:88vh}
 #sheetContent>h2:first-child,#sheetContent .detail-head{padding-right:44px}
+
+/* 証拠写真 */
+.proof{margin:10px 0 0;position:relative;width:100%;max-width:320px;background:#fff;padding:6px 6px 26px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);transform:rotate(-1.5deg)}
+.proof img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
+.proof figcaption{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:11px;color:#555;font-weight:700}
+.cel-photo:empty{display:none}
+.cel-photo{width:180px;margin:-30px auto 0;position:relative;background:#fff;padding:6px 6px 18px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(4deg);animation:drop .6s .25s both cubic-bezier(.2,1.4,.4,1)}
+.cel-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
+@keyframes drop{from{transform:translateY(-40px) rotate(-10deg);opacity:0}}
