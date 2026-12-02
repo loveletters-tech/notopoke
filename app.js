@@ -243,6 +243,22 @@
     if (ok) $("#myMapsFrame").src = u.replace(/\/(viewer|edit)\?/, "/embed?");
   }
 
+  // ---------- 選択インジケーター ----------
+  function moveIndicator(container, animate = true) {
+    const ind = container.querySelector(".indicator");
+    const on = container.querySelector("button.on");
+    if (!ind || !on || !on.offsetWidth) return;
+    if (!animate) ind.style.transition = "none";
+    ind.style.width = on.offsetWidth + "px";
+    ind.style.height = on.offsetHeight + "px";
+    ind.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    if (animate) { ind.classList.remove("squish"); void ind.offsetWidth; ind.classList.add("squish"); }
+    else { void ind.offsetWidth; ind.style.transition = ""; }
+  }
+  const placeAll = (animate) => document.querySelectorAll(".tabs,.filter").forEach((c) => moveIndicator(c, animate));
+  window.addEventListener("resize", () => placeAll(false));
+  if (document.fonts) document.fonts.ready.then(() => placeAll(false));
+
   // ---------- 共通 ----------
   function refreshAll() { renderProgress(); renderDex(); renderSpots(); refreshMap(); }
 
@@ -268,10 +284,12 @@
     if (t.dataset.filter) {
       filter = t.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("on", b === t));
+      moveIndicator(t.parentElement);
       return renderDex();
     }
     if (t.dataset.tab) {
       document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t));
+      moveIndicator(t.parentElement);
       document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === "tab-" + t.dataset.tab));
       if (t.dataset.tab === "map") { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
       window.scrollTo(0, 0);
@@ -296,4 +314,5 @@
   if (!state.myMaps && DEFAULT_MYMAPS) state.myMaps = DEFAULT_MYMAPS;
   renderMyMaps();
   refreshAll();
+  placeAll(false);
 })();

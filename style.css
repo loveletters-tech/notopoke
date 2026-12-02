@@ -168,3 +168,17 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .glass{background:rgba(255,255,255,.92)}
 }
+
+/* 選択中のガラスの丸がスライドする */
+.tabs,.filter{position:relative}
+.tabs{position:fixed}
+.tabs button,.filter button{position:relative;z-index:1;background:none!important;box-shadow:none!important}
+.indicator{position:absolute;top:0;left:0;z-index:0;border-radius:999px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(255,255,255,.55));
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 1px rgba(255,255,255,.5),0 4px 14px rgba(60,10,0,.2);
+  transition:transform .42s cubic-bezier(.3,1.35,.5,1),width .42s cubic-bezier(.3,1.35,.5,1);will-change:transform}
+.indicator.squish{animation:squish .42s ease}
+@keyframes squish{30%{scale:1.12 .9}65%{scale:.97 1.04}100%{scale:1 1}}
+.tabs button .ms{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.tabs button.on .ms{transform:translateY(-1px) scale(1.08)}
+@media (prefers-reduced-motion:reduce){.indicator{transition:none}.indicator.squish{animation:none}}
