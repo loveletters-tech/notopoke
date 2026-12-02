@@ -764,7 +764,7 @@
   })).observe(document.body, { childList: true, subtree: true, characterData: true });
   const applyTheme = () => {
     document.documentElement.classList.toggle("gb", state.theme === "gb");
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#f4f4ec" : "#d62f2f";
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#d0d0ae" : "#d62f2f";
     requestAnimationFrame(() => placeAll(false));
   };
   const radios = (name, get, set) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => {

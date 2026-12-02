@@ -15,14 +15,14 @@
 <link rel="stylesheet" href="https://unpkg.com/font-misaki@1.1.0/misaki_gothic.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=DotGothic16&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
-<link rel="stylesheet" href="style.css?v=37">
-<link rel="stylesheet" href="gb.css?v=37">
+<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="gb.css?v=39">
 <script>try{if((JSON.parse(localStorage.getItem("notoDex.v1"))||{}).theme==="gb")document.documentElement.classList.add("gb")}catch(e){}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gbf" color-interpolation-filters="sRGB">
   <feColorMatrix type="saturate" values="0"/>
-  <feComponentTransfer><feFuncR type="discrete" tableValues=".08 .36 .72 .96"/><feFuncG type="discrete" tableValues=".08 .36 .72 .96"/><feFuncB type="discrete" tableValues=".07 .34 .69 .92"/></feComponentTransfer>
+  <feComponentTransfer><feFuncR type="discrete" tableValues=".235 .424 .659 .816"/><feFuncG type="discrete" tableValues=".235 .424 .659 .816"/><feFuncB type="discrete" tableValues=".188 .329 .533 .682"/></feComponentTransfer>
 </filter></svg>
 <header class="dex-top">
   <div class="lens"><span></span></div>
@@ -80,7 +80,7 @@
       <label>トレーナーの なまえ<input id="trainerInput" maxlength="12" placeholder="例：サトシ"></label>
       <fieldset class="radios"><legend>デザイン</legend>
         <label><input type="radio" name="theme" value=""><span>ふつう（赤い図鑑）</span></label>
-        <label><input type="radio" name="theme" value="gb"><span>初代ふう（白黒ドット）</span></label>
+        <label><input type="radio" name="theme" value="gb"><span>初代ふう（ゲームボーイ）</span></label>
       </fieldset>
       <fieldset class="radios"><legend>ポケモンの え</legend>
         <label><input type="radio" name="imgMode" value="official"><span>公式ポケモンずかんの絵</span></label>
@@ -140,8 +140,8 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=37"></script>
-<script src="schedule.enc.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="data.js?v=39"></script>
+<script src="schedule.enc.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
