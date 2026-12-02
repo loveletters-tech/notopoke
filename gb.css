@@ -148,10 +148,11 @@ html.gb *,html.gb *::before,html.gb *::after{transition:none!important;animation
 
 /* 地図も4色に：タイルはモノクロにしてから4色の階調に置き換え */
 html.gb .leaflet-container{background:var(--gb0)}
-html.gb .leaflet-tile-pane{filter:url(#gbmap)}
-html.gb .pin,html.gb .pin::after{border-radius:50%!important}
-html.gb .pin{border:2px solid var(--gb3)!important}
-html.gb .pin.off{opacity:.45;filter:none}
+html.gb .leaflet-tile-pane{filter:none}
+html.gb img.leaflet-tile{filter:grayscale(1) contrast(.62) brightness(.83) sepia(1) saturate(.65) hue-rotate(22deg)!important}
+html.gb .pin{border:0!important;background:url(px/pin.svg) center/100% no-repeat!important;image-rendering:pixelated;width:28px;height:28px}
+html.gb .pin.done{background-image:url(px/pin-done.svg)!important}
+html.gb .pin.off{background-image:url(px/pin-off.svg)!important;opacity:1;filter:none}
 html.gb .leaflet-control-zoom{border:0!important}
 html.gb .leaflet-control-zoom a{background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important;font-family:"DotGothic16",monospace}
 html.gb .leaflet-control-zoom a+a{border-top:0!important}
