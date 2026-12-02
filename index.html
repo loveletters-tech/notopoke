@@ -32,6 +32,11 @@
 
 <main>
   <section id="tab-dex" class="tab active">
+    <div class="dexswitch">
+      <button data-dex="noto" class="on">のと図鑑</button>
+      <button data-dex="flying">空港ひこう図鑑</button>
+    </div>
+    <p id="flyingHead" class="flying-head" hidden></p>
     <div class="filter">
       <button data-filter="all" class="on">ぜんぶ</button>
       <button data-filter="found">みつけた</button>
@@ -98,6 +103,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data.js"></script>
+<script src="flying.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
