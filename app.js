@@ -464,13 +464,14 @@
     };
   }
   let routeLayers = [];
+  const routeColor = (day) => state.theme === "gb" ? (day.id === "d2" ? "#6c6c54" : "#3c3c30") : day.color;
   function addRoutes() {
     if (!map || !TRIP || routeLayers.length) return;
     TRIP.forEach((day) => {
       const pts = day.stops.map(stopLL).filter(Boolean);
-      const line = L.polyline(pts, { color: day.color, weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null })
+      const line = L.polyline(pts, { color: routeColor(day), weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null })
         .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
-      line.dayId = day.id;
+      line.dayId = day.id; line.day = day;
       if (!(state.routeHide || {})[day.id]) line.addTo(map);
       routeLayers.push(line);
       roadRoute(pts).then((road) => { if (road && routeLayers.includes(line)) line.setLatLngs(road); });
@@ -772,6 +773,7 @@
     document.documentElement.classList.toggle("gb", state.theme === "gb");
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = state.theme === "gb" ? "#d0d0ae" : "#d62f2f";
     requestAnimationFrame(() => placeAll(false));
+    routeLayers.forEach((l) => l.setStyle({ color: routeColor(l.day) }));
   };
   const radios = (name, get, set) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => {
     r.checked = r.value === get(); r.onchange = () => r.checked && set(r.value);

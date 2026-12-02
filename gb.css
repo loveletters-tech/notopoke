@@ -72,7 +72,7 @@ html.gb .proof{transform:none;border:3px solid var(--gb3)}
 html.gb .stamp{border-color:var(--gb2);color:var(--gb2)}
 html.gb .stamp.on{border-color:var(--gb3);color:var(--gb3)}
 html.gb .map{border:3px solid var(--gb3)!important}
-html.gb .leaflet-tile-pane{filter:grayscale(1) contrast(1.15) brightness(1.05)}
+
 html.gb .pin{background:linear-gradient(var(--gb2) 0 45%,var(--gb3) 45% 55%,var(--gb0) 55%)!important;border-color:var(--gb3)}
 html.gb .pin.done{background:linear-gradient(var(--gb3) 0 45%,var(--gb3) 45% 55%,var(--gb0) 55%)!important}
 html.gb .leaflet-popup-content-wrapper,html.gb .leaflet-popup-tip{background:var(--gb0);border:3px solid var(--gb3)}
@@ -145,3 +145,18 @@ html.gb .pic img.sil{opacity:.85}
 html.gb .pic img.sil{filter:url(#gbsil)!important;opacity:1}
 /* 初代はアニメーションなしでパッと切り替え */
 html.gb *,html.gb *::before,html.gb *::after{transition:none!important;animation:none!important}
+
+/* 地図も4色に：タイルはモノクロにしてから4色の階調に置き換え */
+html.gb .leaflet-container{background:var(--gb0)}
+html.gb .leaflet-tile-pane{filter:url(#gbmap)}
+html.gb .pin,html.gb .pin::after{border-radius:50%!important}
+html.gb .pin{border:2px solid var(--gb3)!important}
+html.gb .pin.off{opacity:.45;filter:none}
+html.gb .leaflet-control-zoom{border:0!important}
+html.gb .leaflet-control-zoom a{background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important;font-family:"DotGothic16",monospace}
+html.gb .leaflet-control-zoom a+a{border-top:0!important}
+html.gb .leaflet-control-attribution{background:var(--gb0)!important;color:var(--gb2)!important}
+html.gb .leaflet-control-attribution a{color:var(--gb3)!important}
+html.gb .leaflet-control-attribution svg{display:none!important}
+html.gb .legend button[data-route="d1"] i{background:var(--gb3)!important}
+html.gb .legend button[data-route="d2"] i{background:repeating-linear-gradient(90deg,var(--gb2) 0 4px,transparent 4px 7px)!important}
