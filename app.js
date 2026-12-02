@@ -408,7 +408,7 @@
     SPOTS.forEach((s) => markers[s.id] && markers[s.id].setIcon(pinIcon(s)));
   }
   // ---------- よてい（暗号化・パスワードで復号） ----------
-  let TRIP = null, TRIP_TIPS = [];
+  let TRIP = null, TRIP_TIPS = [], TRIP_DATA = {};
   const PASS_KEY = "notoDex.pass";
   const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   async function decryptTrip(pass) {
@@ -421,10 +421,12 @@
   }
   async function unlock(pass, remember) {
     const d = await decryptTrip(pass);
-    TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || [];
-    if (!state.tripOffApplied && d.OFF_SPOTS) {
-      d.OFF_SPOTS.forEach((id) => (state.off.spots[id] = true));
-      state.tripOffApplied = true; save(); refreshAll();
+    TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || []; TRIP_DATA = d;
+    // 予定が変わって OFF_VER が上がったときだけ、今回の対象スポットを予定に合わせて入れ直す
+    const ver = d.OFF_VER || 1;
+    if (d.OFF_SPOTS && state.tripOffVer !== ver) {
+      state.off.spots = {}; d.OFF_SPOTS.forEach((id) => (state.off.spots[id] = true));
+      state.tripOffVer = ver; save(); refreshAll();
     }
     if (remember) { try { localStorage.setItem(PASS_KEY, pass); } catch {} }
     renderPlan(); addRoutes(); setRouteButtons();
@@ -435,7 +437,7 @@
   }
   function lockAgain() {
     try { localStorage.removeItem(PASS_KEY); } catch {}
-    TRIP = null; TRIP_TIPS = []; routeLayers.forEach((l) => l.remove()); routeLayers = []; setRouteButtons(); renderPlan();
+    TRIP = null; TRIP_TIPS = []; TRIP_DATA = {}; routeLayers.forEach((l) => l.remove()); routeLayers = []; setRouteButtons(); renderPlan();
   }
   function renderLock() {
     $("#planBody").innerHTML = `
@@ -496,23 +498,43 @@
     const q = day.stops.map(stopQuery);
     return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${encodeURIComponent(q[0])}&destination=${encodeURIComponent(q[q.length - 1])}&waypoints=${encodeURIComponent(q.slice(1, -1).join("|"))}`;
   }
+  const li = (t) => {
+    const m = /^【([^】]+)】(.*)$/.exec(t);
+    return m ? `<li class="stamp-line"><b>${esc(m[1])}</b>${esc(m[2])}</li>` : `<li>${esc(t)}</li>`;
+  };
+  const mapQ = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   function renderPlan() {
     if (!TRIP) return renderLock();
-    $("#planBody").innerHTML = TRIP.map((day) => `
+    const D = TRIP_DATA, ov = D.OVERVIEW, ck = D.CHECKLIST;
+    if (!state.packed) state.packed = {};
+    $("#planBody").innerHTML = (ov ? `
+      <section class="plan-ov">
+        <h2>${esc(ov.title)}</h2>
+        <dl>${ov.rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "TEL" && ov.tel ? `<a href="tel:${esc(ov.tel)}">${esc(v)}</a>` : esc(v).replace(/\n/g, "<br>")}</dd>`).join("")}</dl>
+      </section>` : "") +
+      (D.SECTIONS || []).map((sec) => `
+      <section class="plan-sec">
+        <h2 class="day-head">${esc(sec.title)}${sec.sub ? `<small>${esc(sec.sub)}</small>` : ""}</h2>
+        <ul>${sec.items.map(li).join("")}</ul>
+      </section>`).join("") +
+      TRIP.map((day) => `
       <section class="day" style="--day:${day.color}">
         <h2 class="day-head"><span class="day-date">${esc(day.date)}</span>${esc(day.title)}</h2>
         <p class="hint">${esc(day.lead)}</p>
         <ol class="timeline">
           ${day.stops.map((st) => {
-            const sp = st.spot && SPOTS.find((x) => x.id === st.spot);
+            const sp = !st.nopoke && st.spot && SPOTS.find((x) => x.id === st.spot);
             const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, f.p)]).length : 0;
             return `<li>
-              <div class="tl-time">${esc(st.time)}</div>
+              <div class="tl-time">${esc(st.time)}${st.star ? `<span class="tl-star">${esc(st.star)}</span>` : ""}</div>
               <div class="tl-card">
                 <div class="tl-name">${esc(st.name)}</div>
-                <p>${esc(st.note)}</p>
+                ${st.items ? `<ul class="tl-items">${st.items.map(li).join("")}</ul>` : ""}
+                ${st.note ? `<p>${esc(st.note)}</p>` : ""}
+                ${st.addr ? `<div class="tl-addr"><span class="ms sm">location_on</span>${esc(st.addr)}</div>` : ""}
                 <div class="acts">
                   <a class="btn small ghost" target="_blank" rel="noopener" href="${stopMapLink(st)}"><span class="ms sm">near_me</span>Googleマップ</a>
+                  ${(st.links || []).map(([label, q]) => `<a class="btn small ghost" target="_blank" rel="noopener" href="${mapQ(q)}"><span class="ms sm">near_me</span>${esc(label)}</a>`).join("")}
                   ${sp ? `<button class="btn small ghost" data-openspot="${sp.id}"><i class="mini-ball"></i>ポケモン ${n}/${sp.finds.length}</button>` : ""}
                 </div>
               </div>
@@ -520,12 +542,24 @@
           }).join("")}
         </ol>
         <a class="btn day-route" target="_blank" rel="noopener" href="${dayRouteLink(day)}"><span class="ms">directions_car</span>この日のルートをGoogleマップで開く</a>
-      </section>`).join("") + `
+      </section>`).join("") +
+      (ck ? `
+      <section class="plan-sec plan-check">
+        <h2 class="day-head">${esc(ck.title)}</h2>
+        ${ck.note ? `<p class="hint">${esc(ck.note)}</p>` : ""}
+        ${ck.items.map((t, i) => `<label class="ck"><input type="checkbox" data-pack="${i}" ${state.packed[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
+      </section>` : "") +
+      (TRIP_TIPS.length ? `
       <section class="tips">
-        <h2 class="day-head">2家族（幼児連れ）メモ</h2>
+        <h2 class="day-head">メモ</h2>
         ${TRIP_TIPS.map((t) => `<div class="tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join("")}
-      </section>`;
+      </section>` : "");
+    document.querySelectorAll("[data-pack]").forEach((c) => (c.onchange = () => {
+      if (c.checked) state.packed[c.dataset.pack] = true; else delete state.packed[c.dataset.pack];
+      save();
+    }));
   }
+
 
   function routeLink() {
     // 和倉 → 志賀 → 穴水 → 空港 → 柳田 → 珠洲 → 輪島 の順（Googleマップの経由地は最大9件）
