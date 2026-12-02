@@ -750,7 +750,7 @@
   const ti = $("#trainerInput"); ti.value = state.trainer;
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
   // 初代テーマ用：Materialアイコンをドット絵アイコン（pixelarticons, MIT）に置き換える。CSSは html.gb のときだけ効く
-  const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "gear", call: "phone",
+  const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "settings-gear", call: "phone",
     photo_camera: "camera", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
     delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
     sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
