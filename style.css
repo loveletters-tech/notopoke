@@ -229,3 +229,26 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .cert-body.typing::after{content:"▼";display:inline-block;margin-left:2px;animation:blinkc .6s steps(1) infinite;font-size:.8em}
 @keyframes blinkc{50%{opacity:0}}
 @media (max-width:380px){.cert-paper{font-size:15px;padding:16px 12px}}
+
+/* ===== よてい ===== */
+.day{margin-bottom:22px}
+.day-head{font-size:16px;margin:4px 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.day-date{background:var(--day,#d62f2f);color:#fff;font-size:12px;padding:3px 10px;border-radius:999px}
+.timeline{list-style:none;margin:10px 0 12px;padding:0 0 0 14px;border-left:3px solid var(--day,#d62f2f)}
+.timeline li{position:relative;margin:0 0 12px;padding-left:12px}
+.timeline li::before{content:"";position:absolute;left:-22px;top:4px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--day,#d62f2f)}
+.tl-time{font-size:12px;font-weight:700;color:var(--day,#d62f2f);font-variant-numeric:tabular-nums}
+.tl-card{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:4px}
+.tl-name{font-weight:700;font-size:14px}
+.tl-card p{font-size:12px;line-height:1.6;margin:4px 0 8px;color:#444}
+.tl-card .acts{display:flex;gap:6px;flex-wrap:wrap}
+.day-route{display:flex;width:100%;background:linear-gradient(150deg,var(--day),color-mix(in srgb,var(--day) 70%,#000))}
+.tips .tip{background:#fff6d8;border:2px solid #f0dc9a;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.tips .tip b{font-size:13px}
+.tips .tip p{font-size:12px;line-height:1.6;margin:4px 0 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);justify-content:center}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.btn.day1{background:linear-gradient(150deg,#3cbf60,#23853c)}
+.btn.day2{background:linear-gradient(150deg,#4a86ea,#2356b0)}
+.tabs button{font-size:9.5px}
+[hidden]{display:none!important}
