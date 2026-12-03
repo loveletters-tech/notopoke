@@ -385,8 +385,8 @@
       }).join("")}
       </div>
       ${photoSlotHTML(s, false)}
-      ${collageReady(s) ? `<button class="btn" style="display:block;width:100%;margin-top:8px" data-collage="${s.id}"><span class="ms">auto_awesome_mosaic</span>写真を1枚にまとめる</button>` : ""}
-      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
+      ${collageReady(s) ? `<button class="btn" style="display:flex;width:100%;margin-top:8px" data-collage="${s.id}"><span class="ms">auto_awesome_mosaic</span>写真を1枚にまとめる</button>` : ""}
+      ${s.lat || s.query ? `<a class="btn" style="display:flex;width:100%;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
     $("#sheetContent").scrollTop = 0;
