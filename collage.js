@@ -4,9 +4,9 @@
 (function () {
   const W = 1080, H = 1440;
   const THEMES = {
-    paper: { ink: "#1a1a1a", paper: "#f7efe2", tagBg: "rgba(255,255,255,.92)", line: 2.5,
-      serif: '"Zen Old Mincho","Noto Serif JP",serif', sans: '"Noto Sans JP",sans-serif', pixel: false },
-    gb: { ink: "#1f2a12", paper: "#c4cfa1", tagBg: "#e8efc8", line: 4,
+    paper: { ink: "#1a1a1a", paper: "#f7efe2", tagBg: "#ffffff", line: 1.25,
+      sans: '"Noto Sans JP",sans-serif', pixel: false },
+    gb: { ink: "#1f2a12", paper: "#c4cfa1", tagBg: "#e8efc8", line: 2,
       serif: '"DotGothic16",monospace', sans: '"DotGothic16",monospace', pixel: true },
   };
   const GB4 = [[31, 42, 18], [77, 90, 50], [139, 155, 96], [196, 207, 161]];
@@ -49,23 +49,15 @@
   }
   const ellipse = (ctx, x, y, w, h) => { ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); };
 
-  // 小さな枠つきラベル
-  function boxTag(ctx, th, text, cx, y, maxW, size = 20) {
-    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, maxW - 24);
-    const w = ctx.measureText(text).width + 22, h = s + 14;
-    const x = cx - w / 2;
+  // キャプション：写真の枠の下辺にくっつける（左下・右下・下中央）
+  function caption(ctx, th, text, c, align) {
+    const size = Math.round(Math.min(22, Math.max(15, c.w / 24)));
+    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, c.w - 40);
+    const w = Math.ceil(ctx.measureText(text).width + s * 1.1), h = Math.ceil(s * 1.9);
+    const x = align === "left" ? c.x : align === "right" ? c.x + c.w - w : c.x + (c.w - w) / 2, y = c.y + c.h - h;
     ctx.fillStyle = th.tagBg; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = th.ink; ctx.lineWidth = th.pixel ? 3 : 1.5; ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = th.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, cx, y + h / 2 + 1);
-    ctx.textAlign = "left"; return h;
-  }
-  // 白抜きのセリフ文字
-  function outlined(ctx, th, text, cx, cy, size) {
-    ctx.font = `900 ${size}px ${th.serif}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineJoin = "round"; ctx.strokeStyle = th.ink; ctx.lineWidth = Math.max(2.5, size * 0.06);
-    if (th.pixel) { ctx.fillStyle = th.ink; ctx.fillText(text, cx, cy); }
-    else { ctx.strokeText(text, cx, cy); ctx.fillStyle = "#fff"; ctx.fillText(text, cx, cy); }
-    ctx.textAlign = "left";
+    ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + s * 0.55, y + h / 2 + 1);
   }
   // 写真がないときのポケモン：公式の絵（読めたとき）か、モンスターボールの線画＋名前
   function monArt(ctx, th, mon, x, y, w, h) {
@@ -100,7 +92,7 @@
     const { x, y, w, h } = c;
     ctx.fillStyle = c.bg || th.paper; ctx.fillRect(x, y, w, h);
     if (c.role === "item") {
-      const it = c.item; const inset = c.oval ? Math.min(w, h) * 0.05 : 0;
+      const it = c.item; const inset = c.oval ? Math.min(w, h) * 0.03 : 0;
       const ox = x + inset, oy = y + inset, ow = w - inset * 2, oh = h - inset * 2;
       ctx.save();
       if (c.oval) { ellipse(ctx, ox, oy, ow, oh); ctx.clip(); }
@@ -110,46 +102,42 @@
       ctx.restore();
       if (th.pixel) gbify(ctx, x, y, w, h);
       if (c.oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ellipse(ctx, ox, oy, ow, oh); ctx.stroke(); }
-      if (it.tag) boxTag(ctx, th, it.tag, x + w / 2, y + h - (c.oval ? Math.max(56, h * 0.12) : 58), w - 40, Math.min(22, Math.max(15, w / 22)));
+      if (it.tag) caption(ctx, th, it.tag, c, c.align || ["left", "right", "center"][(c.i || 0) % 3]);
     }
     if (c.role === "title") drawTitle(ctx, th, c);
   }
+  // 文字の面：左上から、小さなラベル・スポット名・日付とポケモン（雑誌の本文くらいの控えめな大きさ）
   function drawTitle(ctx, th, c) {
-    const o = c.page; let { x, y, w, h } = c;
-    if (c.oval) {
-      const ins = Math.min(w, h) * 0.045;
-      ctx.fillStyle = c.ovalBg; ellipse(ctx, x + ins, y + ins, w - ins * 2, h - ins * 2); ctx.fill();
-      ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.stroke();
-      const k = 0.7; x += w * (1 - k) / 2; y += h * (1 - k) / 2; w *= k; h *= k; // 楕円の内側に収まる四角
-    } else { x += 36; y += 34; w -= 72; h -= 68; }
-    const cx = x + w / 2;
-    let top = y; top += boxTag(ctx, th, o.label, cx, top, w, Math.min(20, h / 16)) + Math.min(30, h * 0.06);
-    const lines = o.credits || []; const cs = Math.floor(Math.max(14, Math.min(24, h / 16, w / 20)));
-    const creditH = lines.length * cs * 1.5;
-    const availH = h - (top - y) - creditH - 14;
-    // 行数を1〜3で試して、いちばん大きく入るものにする
+    const o = c.page; const pad = Math.max(32, Math.min(56, c.w * 0.06));
+    const x = c.x + pad, w = c.w - pad * 2; let y = c.y + pad * 0.9; const hMax = c.h - pad * 1.8;
+    const lines = o.credits || [];
+    const ls = Math.round(Math.min(20, Math.max(14, w / 26)));
+    // スポット名が小さくなりすぎないよう、せまいときは下の文字から小さくする
+    const cs = Math.round(Math.max(13, Math.min(24, Math.max(15, w / 22), (hMax - ls * 2.2 - 40 * 1.3 - 10) / (lines.length * 1.55 || 1))));
+    const titleRoom = Math.max(40 * 1.3, hMax - ls * 2.2 - lines.length * cs * 1.55 - 10);
     let best = null;
     for (const tl of titleSplits(o.title)) {
-      const longest = Math.max(...tl.map((l) => l.length));
-      // 大きく入るほど良い。同じくらいなら行の長さがそろっている方
-      const size = Math.min(150, w / (longest * 1.04), availH / (tl.length * 1.15));
-      const score = size - (longest - Math.min(...tl.map((l) => l.length))) * 2;
+      if (tl.length > 2) continue;
+      ctx.font = `700 100px ${th.sans}`;
+      const longest = Math.max(...tl.map((l) => ctx.measureText(l).width / 100));
+      const size = Math.min(64, w / longest, titleRoom / (tl.length * 1.3));
+      const score = size - (tl.length - 1) * 4;
       if (!best || score > best.score) best = { tl, size, score };
     }
-    const { tl, size } = best;
-    const blockH = tl.length * size * 1.15; const ty = top + (availH - blockH) / 2;
-    tl.forEach((l, i) => outlined(ctx, th, l, cx, ty + size * 0.58 + i * size * 1.15, size));
-    let cy = y + h - creditH; const cw = c.oval ? w * 0.86 : w;
-    ctx.textBaseline = "top"; ctx.textAlign = "left";
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = th.ink;
+    ctx.font = `700 ${ls}px ${th.sans}`; try { ctx.letterSpacing = "0.12em"; } catch {}
+    ctx.fillText(o.label, x, y); try { ctx.letterSpacing = "0px"; } catch {}
+    y += ls * 2.2;
+    const size = Math.floor(best.size);
+    ctx.font = `700 ${size}px ${th.sans}`;
+    best.tl.forEach((l) => { ctx.fillText(l, x, y); y += size * 1.3; });
+    y += 10;
     for (const [k, v] of lines) {
-      const kf = (z) => `400 ${z}px ${th.sans}`, vf = (z) => `700 ${z}px ${th.sans}`;
+      const kf = (z) => `400 ${z}px ${th.sans}`, vf = (z) => `500 ${z}px ${th.sans}`;
       ctx.font = kf(cs); const kw = k ? ctx.measureText(k + "　").width : 0;
-      const vs = fitFont(ctx, v, vf, cs, cw - kw - 6);
-      const vw = ctx.measureText(v).width; const sx = cx - (kw + vw) / 2;
-      ctx.fillStyle = th.ink;
-      if (k) { ctx.font = kf(cs); ctx.fillText(k + "　", sx, cy); }
-      ctx.font = vf(vs); ctx.fillText(v, sx + kw, cy + (cs - vs) / 2);
-      cy += cs * 1.5;
+      if (k) ctx.fillText(k + "　", x, y);
+      fitFont(ctx, v, vf, cs, w - kw); ctx.fillText(v, x + kw, y);
+      y += cs * 1.55;
     }
   }
   function strokeGrid(ctx, th, cells) {
@@ -167,7 +155,7 @@
   const RECIPES = [
     // 0: 表紙ふう。上に大きな楕円のタイトル、下に写真
     (n, C) => {
-      const th = (n > 3 ? 0.5 : 0.56) * H; const out = [{ x: 0, y: 0, w: W, h: th, role: "title", oval: true, bg: C[0], ovalBg: C[2] }];
+      const th = 0.27 * H; const out = [{ x: 0, y: 0, w: W, h: th, role: "title", bg: C[0] }];
       const cells = n <= 3 ? row(0, th, W, H - th, n) : grid(0, th, W, H - th, n, n === 4 ? 2 : 3);
       cells.forEach((c, i) => out.push({ ...c, role: "item", i, oval: n > 1 && i % 2 === 1, bg: C[i % 2 ? 1 : 2] }));
       return out;
@@ -193,7 +181,7 @@
         const cols = Math.min(2, total - r * 2);
         for (let cc = 0; cc < cols; cc++) {
           const cell = { x: (W / cols) * cc, y, w: W / cols, h: tall[r] };
-          if (r === 0 && cc === cols - 1) out.push({ ...cell, role: "title", oval: true, bg: C[0], ovalBg: C[2] });
+          if (r === 0 && cc === cols - 1) out.push({ ...cell, role: "title", bg: C[0] });
           else { out.push({ ...cell, role: "item", i: k, oval: cols === 2 && (r + cc) % 2 === 1, bg: (r + cc) % 2 ? C[1] : C[0] }); k++; }
         }
         y += tall[r];
@@ -202,7 +190,7 @@
     },
     // 3: 上に大きな楕円の1枚、まんなかに横長のタイトル帯、下に残りを並べる
     (n, C) => {
-      const hh = n === 1 ? 0.64 * H : 0.48 * H; const bandH = n === 1 ? H - hh : 0.24 * H;
+      const hh = n === 1 ? 0.72 * H : 0.5 * H; const bandH = n === 1 ? H - hh : 0.24 * H;
       const out = [{ x: 0, y: 0, w: W, h: hh, role: "item", i: 0, oval: true, bg: C[0] },
         { x: 0, y: hh, w: W, h: bandH, role: "title", bg: C[1] }];
       if (n > 1) row(0, hh + bandH, W, H - hh - bandH, Math.min(n - 1, 4)).forEach((c, j) => out.push({ ...c, role: "item", i: 1 + j, oval: j % 2 === 1, bg: C[j % 2 ? 0 : 2] }));
@@ -232,21 +220,30 @@
       drawCell(ctx, th, cell);
     }
     strokeGrid(ctx, th, cells);
-    return c;
+    c.mainColor = C[0]; return c;
   }
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const C = palette(th, o.colors || []);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
-    const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 460;
-    const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", oval: true, bg: C[0], ovalBg: C[2], page: o }];
+    const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
+    const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];
     grid(0, head, W, H - head, n, cols).forEach((g, i) => {
       const s = o.spots[i]; const col = th.pixel ? GBC[i % 3] : s.color;
-      cells.push({ ...g, role: "item", item: s.item, oval: i % 2 === 1, bg: th.pixel ? col : (i % 2 ? mix(col, "#ffffff", 0.55) : col) });
+      cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? col : (i % 2 ? mix(col, "#ffffff", 0.55) : col) });
     });
     cells.forEach((cell) => drawCell(ctx, th, cell));
     strokeGrid(ctx, th, cells);
+    c.mainColor = C[0]; return c;
+  }
+  // インスタのストーリー用（9:16）：今の1枚を真ん中に置き、上下を色で埋める
+  function story(src, color, theme) {
+    const th = THEMES[theme || "paper"]; const c = document.createElement("canvas"); c.width = W; c.height = Math.round(W * 16 / 9);
+    const ctx = c.getContext("2d"); const top = Math.round((c.height - H) / 2);
+    ctx.fillStyle = th.pixel ? GBC[1] : (color || th.paper); ctx.fillRect(0, 0, W, c.height);
+    ctx.drawImage(src, 0, top);
+    ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.strokeRect(0, top, W, H);
     return c;
   }
   // 公式の絵を canvas に描いても保存できるよう CORS つきで読む（だめなら null → 線画で代わり）
@@ -256,5 +253,5 @@
       im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
     });
   }
-  window.NotoCollage = { spot, trip, loadImg, W, H, RECIPES: RECIPES.length };
+  window.NotoCollage = { spot, trip, story, loadImg, W, H, RECIPES: RECIPES.length };
 })();
