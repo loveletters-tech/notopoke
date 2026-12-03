@@ -14,6 +14,8 @@
   const $ = (s) => document.querySelector(s);
   const byId = Object.fromEntries(POKEMON.map((p, i) => [p.id, { ...p, dex: i + 1 }]));
   const pad = (n) => String(n).padStart(3, "0");
+  // いっしょにいるポケモンは、グループ先頭の kind を共有する
+  for (const s of SPOTS) for (const f of s.finds) if (f.g && !f.kind) f.kind = (s.finds.find((y) => y.g === f.g && y.kind) || {}).kind || "";
   const fkey = (spot, p) => `${spot}:${p}`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -26,6 +28,21 @@
     }
     return best;
   };
+  // 同じポケふた・同じ像に一緒にいるポケモン（finds の g が同じ）はまとめて記録する
+  const groupPids = (sid, pid) => {
+    const s = SPOTS.find((x) => x.id === sid); const f = s && s.finds.find((y) => y.p === pid);
+    return f && f.g ? s.finds.filter((y) => y.g === f.g).map((y) => y.p) : [pid];
+  };
+  const spotGroups = (s) => {
+    const out = []; const seen = {};
+    for (const f of s.finds) {
+      if (!f.g) { out.push([f]); continue; }
+      if (seen[f.g]) { seen[f.g].push(f); continue; }
+      seen[f.g] = [f]; out.push(seen[f.g]);
+    }
+    return out;
+  };
+  const groupPhoto = (sid, pids) => pids.map((pid) => photoURL[fkey(sid, pid)]).find(Boolean);
   const spotOff = (s) => !!state.off.spots[s.id];
   const findRepair = (s, f) => f.repair || s.repair || "";
   const findActive = (s, f) => !spotOff(s) && !findRepair(s, f);
@@ -123,20 +140,22 @@
     const f = photoInput.files && photoInput.files[0]; const job = pending; pending = null;
     if (!f || !job) return;
     const blob = await shrink(f);
-    try { await savePhoto(fkey(job.sid, job.pid), blob); } catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
-    if (state.found[fkey(job.sid, job.pid)]) { refreshAll(); reopen(); }
+    const pids = groupPids(job.sid, job.pid);
+    try { for (const pid of pids) await savePhoto(fkey(job.sid, pid), blob); } catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
+    if (pids.every((pid) => state.found[fkey(job.sid, pid)])) { refreshAll(); reopen(); }
     else markFound(job.sid, job.pid);
   });
   const proofHTML = (sid, pid) => {
-    const u = photoURL[fkey(sid, pid)];
+    const u = groupPhoto(sid, groupPids(sid, pid));
     return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><button class="proof-del" data-delphoto="${sid}" data-p="${pid}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>
       <button class="btn small ghost savephoto" data-save="${sid}" data-p="${pid}"><span class="ms sm">download</span>写真に保存</button>` : "";
   };
   // 端末の「写真」へ保存：共有シート（画像を保存）→ 使えなければダウンロード
   async function exportPhoto(sid, pid) {
-    const u = photoURL[fkey(sid, pid)]; if (!u) return;
+    const pids = groupPids(sid, pid);
+    const u = groupPhoto(sid, pids); if (!u) return;
     const blob = await fetch(u).then((r) => r.blob());
-    const spot = SPOTS.find((x) => x.id === sid); const name = byId[pid].name;
+    const spot = SPOTS.find((x) => x.id === sid); const name = pids.map((x) => byId[x].name).join("・");
     const file = new File([blob], `noto-pokedex-${byId[pid].no}-${sid}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `${name}（${spot.name}）` }); return; } catch (e) { if (e && e.name === "AbortError") return; }
@@ -147,7 +166,7 @@
     <button class="btn small ok" data-find="${sid}" data-p="${pid}"><span class="ms sm">photo_camera</span>${label}</button>
     <button class="btn small ghost" data-findnophoto="${sid}" data-p="${pid}">写真なしで</button>`;
   const doneButtons = (sid, pid) => `
-    <button class="btn small ghost" data-rephoto="${sid}" data-p="${pid}"><span class="ms sm">add_a_photo</span>${photoURL[fkey(sid, pid)] ? "写真を変える" : "写真を追加"}</button>
+    <button class="btn small ghost" data-rephoto="${sid}" data-p="${pid}"><span class="ms sm">add_a_photo</span>${groupPhoto(sid, groupPids(sid, pid)) ? "写真を変える" : "写真を追加"}</button>
     <button class="btn small ghost" data-undo="${sid}" data-p="${pid}">取り消す</button>`;
 
   // ---------- 図鑑 ----------
@@ -271,7 +290,7 @@
         const rp = findRepair(s, x);
         return `<div class="spot-row ${t ? "done" : ""} ${spotOff(s) || rp ? "off" : ""}">
           <div class="sn">${esc(s.name)}${rp ? ` <span class="off-tag repair">修理中</span>` : spotOff(s) ? ` <span class="off-tag off">対象外</span>` : ""}</div>
-          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}</div>
+          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}${x.g ? `（${groupPids(s.id, pid).length}体いっしょ）` : ""}</div>
           ${rp ? `<div class="sk">${esc(rp)}</div>` : ""}
           <div class="acts">
             ${t ? doneButtons(s.id, pid) : rp ? "" : findButtons(s.id, pid, "ここで みつけた！")}
@@ -306,13 +325,15 @@
       <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
       <div class="where">
-      ${s.finds.map((f) => {
-        const p = byId[f.p]; const t = state.found[fkey(s.id, f.p)]; const rp = findRepair(s, f);
-        return `<div class="spot-row ${t ? "done" : ""} ${rp || state.off.mons[p.id] ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start">
-          <div class="pic" style="width:56px;height:56px;flex:none">${picHTML(p, isFound(p.id))}</div>
-          <div style="flex:1">
-            <div class="sn">${isFound(p.id) ? esc(p.name) : "？？？"}</div>
-            <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${rp ? ` <span class="off-tag repair">修理中</span>` : state.off.mons[p.id] ? ` <span class="off-tag off">対象外</span>` : ""}</div>
+      ${spotGroups(s).map((fs) => {
+        const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, x.p)]); const rp = findRepair(s, f);
+        const off = fs.every((x) => state.off.mons[x.p]);
+        const sz = fs.length > 2 ? 44 : 52;
+        return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
+          <div style="display:flex;gap:4px;flex:none">${fs.map((x) => `<div class="pic" style="width:${sz}px;height:${sz}px;flex:none">${picHTML(byId[x.p], isFound(x.p))}</div>`).join("")}</div>
+          <div style="flex:1;min-width:190px">
+            <div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
+            <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${fs.length > 1 ? `（${fs.length}体いっしょ）` : ""}${rp ? ` <span class="off-tag repair">修理中</span>` : off ? ` <span class="off-tag off">対象外</span>` : ""}</div>
             ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
             <div class="acts">${t ? doneButtons(s.id, p.id) : rp ? "" : findButtons(s.id, p.id, "みつけた！")}</div>
             ${t ? proofHTML(s.id, p.id) : ""}
@@ -328,17 +349,23 @@
   let currentSheet = null;
 
   function markFound(sid, pid) {
-    const wasNew = !isFound(pid);
-    state.found[fkey(sid, pid)] = Date.now(); save();
+    const pids = groupPids(sid, pid);
+    const news = pids.filter((x) => !isFound(x)); const wasNew = news.length > 0;
+    const now = Date.now();
+    for (const x of pids) if (!state.found[fkey(sid, x)]) state.found[fkey(sid, x)] = now;
+    save();
     refreshAll();
     reopen();
-    if (wasNew) celebrate(byId[pid], photoURL[fkey(sid, pid)]);
+    if (wasNew) celebrate(news.map((x) => byId[x]), groupPhoto(sid, pids));
     if (wasNew && mainDone() && !state.completedAt) { state.completedAt = Date.now(); save(); pendingCert = true; }
   }
   async function undo(sid, pid) {
-    const k = fkey(sid, pid);
-    if (photoURL[k] && !confirm("証拠写真も消えます。取り消しますか？")) return;
-    delete state.found[k]; if (!mainDone()) delete state.completedAt; save(); await deletePhoto(k); refreshAll(); reopen();
+    const ks = groupPids(sid, pid).map((x) => fkey(sid, x));
+    if (ks.some((k) => photoURL[k]) && !confirm(ks.length > 1 ? "いっしょにいるポケモンの記録と証拠写真も消えます。取り消しますか？" : "証拠写真も消えます。取り消しますか？")) return;
+    for (const k of ks) delete state.found[k];
+    if (!mainDone()) delete state.completedAt; save();
+    for (const k of ks) await deletePhoto(k);
+    refreshAll(); reopen();
   }
   function reopen() {
     if (!currentSheet) return;
@@ -348,11 +375,12 @@
     currentSheet.type === "spot" ? openSpot(currentSheet.id) : openPokemon(currentSheet.id);
   }
 
-  function celebrate(p, photo) {
-    const src = imgSrc(p);
+  function celebrate(ps, photo) {
+    if (!Array.isArray(ps)) ps = [ps];
+    const p = ps[0]; const w = 100 / ps.length;
     $("#celPhoto").innerHTML = photo ? `<img src="${photo}" alt="">` : "";
-    $("#celImg").innerHTML = src ? `<img src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;ball&quot; style=&quot;width:100%&quot;></div>'">` : `<div class="ball" style="width:100%"></div>`;
-    $("#celText").innerHTML = `やったー！<br>${esc(p.name)} を<br>${p.id && p.id[0] === "f" && /^f\d+$/.test(p.id) ? "空港ひこう図鑑" : "のと図鑑"}に とうろくした！`;
+    $("#celImg").innerHTML = ps.map((q) => { const src = imgSrc(q); const st = ps.length > 1 ? ` style="width:${w}%;display:inline-block;vertical-align:middle"` : ""; return src ? `<img src="${src}" alt="" referrerpolicy="no-referrer"${st} onerror="this.outerHTML='<div class=&quot;ball&quot; style=&quot;width:${w}%;display:inline-block&quot;></div>'">` : `<div class="ball" style="width:${w}%;display:inline-block"></div>`; }).join("");
+    $("#celText").innerHTML = `やったー！<br>${ps.map((q) => esc(q.name)).join("・")} を<br>${p.id && p.id[0] === "f" && /^f\d+$/.test(p.id) ? "空港ひこう図鑑" : "のと図鑑"}に とうろくした！`;
     $("#celebrate").hidden = false;
     if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   }
@@ -749,7 +777,7 @@
     if (t.dataset.route) return toggleRoute(t.dataset.route);
     if (t.dataset.delphoto) {
       if (!confirm("写真だけ削除しますか？（見つけた記録は残ります）")) return;
-      return deletePhoto(fkey(t.dataset.delphoto, t.dataset.p)).then(() => { refreshAll(); reopen(); });
+      return Promise.all(groupPids(t.dataset.delphoto, t.dataset.p).map((x) => deletePhoto(fkey(t.dataset.delphoto, x)))).then(() => { refreshAll(); reopen(); });
     }
     if (t.dataset.off) return toggleOff(t.dataset.off, t.dataset.id);
     if (t.dataset.save) return exportPhoto(t.dataset.save, t.dataset.p);
