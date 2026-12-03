@@ -440,3 +440,32 @@ body,button,input,select,textarea{font-family:"Noto Sans JP",sans-serif}
 .mk-toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2000;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;transition:opacity .4s}
 .mk-toast.hide{opacity:0}
 .legend{flex-wrap:wrap}
+/* QA: 入力欄の高さをそろえる・並び替え・出発地など */
+.mk-f input,.mk-f select{height:46px;min-height:46px;line-height:1.2;-webkit-appearance:none;appearance:none}
+.mk-f input::-webkit-date-and-time-value{text-align:left}
+.mk-f input[type=date],.mk-f input[type=time]{display:flex;align-items:center}
+.mk-f select{padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6b6b' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
+.mk-f textarea{height:auto}
+.mk-check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:0 0 10px;cursor:pointer;min-height:46px}
+.mk-row2 .mk-check{margin-top:16px;min-height:46px}
+.mk-check input{width:20px;height:20px;accent-color:var(--red);flex:none;margin:0}
+.mk-nt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px}
+.mk-carhint{display:flex;gap:4px;align-items:flex-start;margin:0 0 14px}
+.mk-carhint .ms{font-size:16px!important;margin-top:1px}
+.mk-geos{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.mk-geos .btn.small{margin:0}
+.mk-night{border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
+.mk-nightlabel{font-size:12px;font-weight:800;color:var(--red-dark);margin:0 0 6px}
+.mk-fixed{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);background:#f6f3ec;border-radius:10px;padding:8px 10px;margin:6px 0}
+.mk-fixed .ms{font-size:16px!important}
+.mk-list{min-height:40px}
+.mk-item.dragging .mk-stop{opacity:.85;border-color:var(--red);box-shadow:0 8px 24px rgba(0,0,0,.18);transform:scale(1.02)}
+body.mk-dragging{user-select:none;-webkit-user-select:none}
+.mk-grip{touch-action:none;cursor:grab}
+.mk-grip:active{cursor:grabbing}
+.mk-num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--day,#2fa84f);color:#fff;font-weight:800;font-size:15px}
+.mk-tagrow{display:flex;align-items:center;gap:6px}
+.mk-edit{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--red-dark);font-size:11px;font-weight:700;padding:0;margin-left:auto}
+.mk-edit .ms{font-size:15px!important}
+.mk-ckbtns{display:flex;flex-wrap:wrap;gap:6px}
+.mk-staybtn{width:100%;margin:0 0 6px}
