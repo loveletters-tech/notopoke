@@ -108,13 +108,13 @@
     const { x, y, w, h } = c;
     ctx.fillStyle = c.bg || th.paper; ctx.fillRect(x, y, w, h);
     if (c.role === "item") {
-      // 楕円は枠の上下左右にぴったり接する。写真がないポケモンは、いつも白い楕円の中に置く
+      // 楕円は枠の上下左右にぴったり接する。写真がないポケモンは、いつも楕円の中に置く（中はまわりの色をうすくした色）
       const it = c.item; const oval = c.oval || !it.img;
       ctx.save();
       if (oval) { ellipse(ctx, x, y, w, h); ctx.clip(); }
       else { ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); }
       if (it.img) cover(ctx, it.img, x, y, w, h);
-      else { ctx.fillStyle = th.pixel ? GBC[2] : "#ffffff"; ctx.fillRect(x, y, w, h); monArt(ctx, th, it.mon, x, y, w, h); }
+      else { ctx.fillStyle = th.pixel ? GBC[2] : mix(c.bg || th.paper, "#ffffff", 0.55); ctx.fillRect(x, y, w, h); monArt(ctx, th, it.mon, x, y, w, h); }
       ctx.restore();
       if (th.pixel) gbify(ctx, x, y, w, h);
       if (oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ellipse(ctx, x, y, w, h); ctx.stroke(); }
