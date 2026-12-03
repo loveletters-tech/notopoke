@@ -301,15 +301,28 @@
     return c;
   }
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
+  // 旅ぜんぶのレイアウト 4種（「レイアウト」で切り替え）。返すのは [文字の面, スポットの枠の配列]
+  const TRIP = [
+    // 0: 上に文字、下にマス目
+    (n) => { const head = 330; const cols = n <= 4 ? 2 : 3; return [{ x: 0, y: 0, w: W, h: head }, grid(0, head, W, H - head, n, cols)]; },
+    // 1: 上にマス目、下に文字
+    (n) => { const head = 300; const cols = n <= 4 ? 2 : 3; return [{ x: 0, y: H - head, w: W, h: head }, grid(0, 0, W, H - head, n, cols)]; },
+    // 2: 最初のスポットを大きく、右に文字、下にマス目
+    (n) => { const top = 560; const bigW = 620; const rest = n - 1; const cols = rest <= 4 ? 2 : rest <= 6 ? 3 : 4;
+      return [{ x: bigW, y: 0, w: W - bigW, h: top }, [{ x: 0, y: 0, w: bigW, h: top }, ...grid(0, top, W, H - top, rest, cols)]]; },
+    // 3: 左に縦長の文字の帯、右にマス目
+    (n) => { const side = 330; const cols = n <= 4 ? 1 : 2; return [{ x: 0, y: 0, w: side, h: H }, grid(side, 0, W - side, H, n, cols)]; },
+  ];
+  // 旅ぜんぶ：スポットごとの代表1枚を並べる。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const C = palette(th, o.colors || [], o.spots.length + 3, o.colorSeed || 0);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
-    const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
-    const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];
-    grid(0, head, W, H - head, n, cols).forEach((g, i) => {
-      const s = o.spots[i]; const col = th.pixel ? GBC[i % 3] : s.color;
-      cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? col : (i % 2 ? mix(col, "#ffffff", 0.55) : col) });
+    const n = o.spots.length; const [head, boxes] = TRIP[(o.layout || 0) % TRIP.length](n);
+    const cells = [{ ...head, role: "title", page: o }];
+    boxes.forEach((g, i) => {
+      const s = o.spots[i];
+      cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? GBC[i % 3] : s.color });
     });
     c.bandColor = paint(cells, C);
     cells.forEach((cell) => drawCell(ctx, th, cell));
