@@ -150,6 +150,14 @@
   // となりの文字とのインクのすき間が同じになるように置く。「ッ」「ャ」「・」「ー」のまわりが空きすぎない。
   // すき間は 0.2em（ゆったりめ）。「・」はまわりを少しだけ多めにあけて区切りに見えるように。
   const KERN_GAP = 0.2, KERN_DOT = 0.2;
+  // ひらがなは字面が小さく形がまるいので、インクだけで詰めると漢字・カタカナより詰まって見える。片側ずつ足して密度をそろえる。
+  // 「く」「し」「ら」のように片側がひらいた字は、ひらいた側をさらに足す（インクの外側にもう空きがあるように見えるため）。
+  const HIRA = /[\u3041-\u309f]/;
+  const OPEN = { R: "くしいりつへレノクイソ", L: "うつりしノ" };
+  function kernSide(ch, side) {
+    if (!ch) return 0;
+    return (HIRA.test(ch) ? 0.05 : 0) + (OPEN[side].includes(ch) ? 0.06 : 0);
+  }
   function kernLayout(ctx, text, size) {
     const font = ctx.font; ctx.font = font.replace(/\d+(\.\d+)?px/, `${size}px`);
     const xs = []; let pen = 0; let prevRight = null;
@@ -157,8 +165,9 @@
       if (ch === " " || ch === "　") { pen += size * (ch === " " ? 0.3 : 0.6); prevRight = null; continue; }
       const m = ctx.measureText(ch);
       const left = -m.actualBoundingBoxLeft, right = m.actualBoundingBoxRight; // 描く位置からのインクの左端・右端
-      let gap = size * KERN_GAP;
-      if (ch === "・" || (xs.length && xs[xs.length - 1][0] === "・")) gap += size * KERN_DOT;
+      const prev = xs.length ? xs[xs.length - 1][0] : "";
+      let gap = size * (KERN_GAP + kernSide(prev, "R") + kernSide(ch, "L"));
+      if (ch === "・" || prev === "・") gap += size * KERN_DOT;
       const dx = prevRight !== null ? prevRight + gap - left : pen - left; // 行頭・空白のあとはペン位置から
       xs.push([ch, dx]); prevRight = dx + right; pen = prevRight;
     }
