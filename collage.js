@@ -48,16 +48,6 @@
     return s;
   }
   const ellipse = (ctx, x, y, w, h) => { ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); };
-  // 正多角形（5〜12角形）。頂点を上にして、楕円と同じく枠の上下左右にぴったり接するように縦横にのばす
-  function polygon(ctx, x, y, w, h, n) {
-    const pts = Array.from({ length: n }, (_, k) => { const a = -Math.PI / 2 + (k * 2 * Math.PI) / n; return [Math.cos(a), Math.sin(a)]; });
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    ctx.beginPath();
-    pts.forEach(([px, py], k) => { const X = x + ((px - x0) / (x1 - x0)) * w, Y = y + ((py - y0) / (y1 - y0)) * h; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
-    ctx.closePath();
-  }
-  const shapePath = (ctx, c) => (c.sides ? polygon(ctx, c.x, c.y, c.w, c.h, c.sides) : ellipse(ctx, c.x, c.y, c.w, c.h));
 
   // キャプション：写真の枠の下辺にくっつける（左下・右下・下中央）
   // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
@@ -145,13 +135,13 @@
       // 楕円は枠の上下左右にぴったり接する。写真がないポケモンは、いつも楕円の中に置く（中はまわりの色をうすくした色）
       const it = c.item; const oval = c.oval || !it.img;
       ctx.save();
-      if (oval) { shapePath(ctx, c); ctx.clip(); }
+      if (oval) { ellipse(ctx, x, y, w, h); ctx.clip(); }
       else { ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); }
       if (it.img) cover(ctx, it.img, x, y, w, h);
       else { ctx.fillStyle = th.pixel ? GBC[2] : mix(c.bg || th.paper, "#ffffff", 0.55); ctx.fillRect(x, y, w, h); monArt(ctx, th, it.mon, x, y, w, h); }
       ctx.restore();
       if (th.pixel) gbify(ctx, x, y, w, h);
-      if (oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.lineJoin = "round"; shapePath(ctx, c); ctx.stroke(); }
+      if (oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.lineJoin = "round"; ellipse(ctx, x, y, w, h); ctx.stroke(); }
       if (it.tag) caption(ctx, th, it.tag, c, c.align || ["left", "right", "center"][(c.i || 0) % 3], !it.img);
     }
     if (c.role === "title") drawTitle(ctx, th, c);
@@ -322,7 +312,7 @@
   }
   const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
 
-  // 「写真の枠」：shuffle が 0 以外なら、レイアウトはそのままで、どの写真をどの枠に入れるかと、四角・楕円・多角形のどれにするかを入れかえる。
+  // 「写真の枠」：shuffle が 0 以外なら、レイアウトはそのままで、どの写真をどの枠に入れるかと、楕円か四角かを入れかえる。
   // 文字の面はさわらない（小さい枠に入ると読みにくいので）。同じ数なら同じ並びになる
   const rng = (seed) => { let v = (seed * 7919) % 2147483647 || 1; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
   // 写真ありも写真なしの絵もまぜて並べかえる（一番大きい枠は bigPhoto であとから写真ありにする）
@@ -343,20 +333,11 @@
   function shuffleOvals(cells, seed) {
     if (!seed) return;
     const r = rng(seed + 101); const items = cells.filter((c) => c.role === "item");
-    // 形は 四角(-1)・楕円(0)・5〜12角形 の10種。1枚の中でかぶらないように、並べかえた順に1つずつ配る（10枚をこえたら次の一巡）。
-    // 写真なしの絵は四角にしない（いつも楕円か多角形の中）ので、先に四角以外から配る
-    const KINDS = [-1, 0, 5, 6, 7, 8, 9, 10, 11, 12];
-    let pool = [];
-    const take = (ok) => {
-      for (let round = 0; round < 2; round++) {
-        if (!pool.length || (round && !pool.some(ok))) { pool = KINDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } }
-        const k = pool.findIndex(ok); if (k >= 0) return pool.splice(k, 1)[0];
-      }
-      return 0;
-    };
-    const set = (c, k) => { c.oval = k !== -1; c.sides = k > 0 ? k : 0; };
-    items.filter((c) => !c.item.img).forEach((c) => set(c, take((k) => k !== -1)));
-    items.filter((c) => c.item.img).forEach((c) => set(c, take(() => true)));
+    // 形は 四角か楕円。写真なしの絵はいつも楕円、写真は半分ずつになるように並べかえて配る
+    const photos = items.filter((c) => c.item.img);
+    const flags = photos.map((_, k) => k % 2 === 0);
+    for (let k = flags.length - 1; k > 0; k--) { const m = Math.floor(r() * (k + 1)); [flags[k], flags[m]] = [flags[m], flags[k]]; }
+    photos.forEach((c, k) => (c.oval = flags[k]));
   }
   // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}], colorSeed, shuffle }
   function spot(o) {
