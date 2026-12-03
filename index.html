@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="https://unpkg.com/font-misaki@1.1.0/misaki_gothic.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=DotGothic16&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
-<link rel="stylesheet" href="style.css?v=57">
-<link rel="stylesheet" href="gb.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
+<link rel="stylesheet" href="gb.css?v=58">
 <script>try{if((JSON.parse(localStorage.getItem("notoDex.v1"))||{}).theme==="gb")document.documentElement.classList.add("gb")}catch(e){}</script>
 </head>
 <body>
@@ -61,12 +61,8 @@
 
   <section id="tab-map" class="tab">
     <div id="map" class="map"></div>
-    <div class="map-actions">
-      <div class="legend route-only" hidden><button data-route="d1"><span class="ms sm">visibility</span><i style="background:#2fa84f"></i>12/5（土）</button><button data-route="d2"><span class="ms sm">visibility</span><i style="background:#2f6fd8"></i>12/6（日）</button></div>
-      <a id="routeD1" class="btn day1 route-only" hidden target="_blank" rel="noopener"><span class="ms">directions_car</span>12/5のルートをGoogleマップで開く</a>
-      <a id="routeD2" class="btn day2 route-only" hidden target="_blank" rel="noopener"><span class="ms">directions_car</span>12/6のルートをGoogleマップで開く</a>
-    </div>
-    <p class="hint">ピンをタップ → 「Googleマップで開く」でナビ、「今回の対象」ボタンで対象・対象外を切り替えられます（対象外のピンは灰色）。「よてい」でパスワードを入れると、緑の線（12/5）と青の点線（12/6）のルートも表示されます。日付ボタンで日ごとに表示・非表示を切り替えられます。</p>
+    <div class="map-actions"></div>
+    <p class="hint">ピンをタップ → 「Googleマップで開く」でナビ、「今回の対象」ボタンで対象・対象外を切り替えられます（対象外のピンは灰色）。「よてい」で予定をひらくと、日ごとの色でルートの線も表示されます。日付ボタンで日ごとに表示・非表示を切り替えられます。</p>
   </section>
 
   <section id="tab-plan" class="tab">
@@ -143,8 +139,9 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=57"></script>
-<script src="schedule.enc.js?v=57"></script>
-<script src="app.js?v=57"></script>
+<script src="data.js?v=58"></script>
+<script src="schedule.enc.js?v=58"></script>
+<script src="create.js?v=58"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>
