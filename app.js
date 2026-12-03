@@ -358,6 +358,7 @@
       <h2 style="margin:0 0 4px">${esc(s.name)}</h2>
       <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
+      ${s.shop ? `<div class="shop-box"><div class="ps-head"><span class="ms sm">shopping_bag</span><b>おみやげ</b></div>${s.shop.map((x) => `<div>・${esc(x)}</div>`).join("")}</div>` : ""}
       ${s.photo ? photoSpotHTML(s) : ""}
       <div class="where">
       ${spotGroups(s).map((fs) => {
