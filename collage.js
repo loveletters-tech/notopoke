@@ -312,17 +312,34 @@
   }
   const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
 
-  // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}] }
+  // 「写真の枠」：shuffle が 0 以外なら、レイアウトはそのままで、どの写真をどの枠に入れるかと、楕円か四角かを入れかえる。
+  // 文字の面はさわらない（小さい枠に入ると読みにくいので）。同じ数なら同じ並びになる
+  const rng = (seed) => { let v = (seed * 7919) % 2147483647 || 1; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
+  // 写真のあるものを先（大きい枠）、写真なしの絵をあとに保ったまま、それぞれの中で並べかえる
+  function shuffled(list, seed, hasImg = (x) => !!x.img) {
+    if (!seed) return list;
+    const r = rng(seed);
+    const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    return [...mix(list.filter(hasImg)), ...mix(list.filter((x) => !hasImg(x)))];
+  }
+  function shuffleOvals(cells, seed) {
+    if (!seed) return;
+    const r = rng(seed + 101); const items = cells.filter((c) => c.role === "item");
+    items.forEach((c) => (c.oval = r() < 0.5));
+    if (items.length > 1 && items.every((c) => c.oval === items[0].oval)) items[Math.floor(r() * items.length)].oval = !items[0].oval;
+  }
+  // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}], colorSeed, shuffle }
   function spot(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || [], 12, o.colorSeed || 0);
-    const items = o.items.slice(0, MAX_ITEMS);
+    const items = shuffled(o.items.slice(0, MAX_ITEMS), o.shuffle || 0);
     const cells = RECIPES[ri](Math.max(1, items.length), C);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
     for (const cell of cells) {
       if (cell.role === "item") cell.item = items[cell.i] || { mon: { name: "" } };
       if (cell.role === "title") cell.page = o;
     }
+    shuffleOvals(cells, o.shuffle || 0);
     c.bandColor = paint(cells, C);
     cells.forEach((cell) => drawCell(ctx, th, cell));
     strokeGrid(ctx, th, cells);
@@ -346,12 +363,14 @@
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const C = palette(th, o.colors || [], o.spots.length + 3, o.colorSeed || 0);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
-    const n = o.spots.length; const [head, boxes] = TRIP[(o.layout || 0) % TRIP.length](n);
+    const spots = shuffled(o.spots, o.shuffle || 0, (x) => !!x.item.img);
+    const n = spots.length; const [head, boxes] = TRIP[(o.layout || 0) % TRIP.length](n);
     const cells = [{ ...head, role: "title", page: o }];
     boxes.forEach((g, i) => {
-      const s = o.spots[i];
+      const s = spots[i];
       cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? GBC[i % 3] : s.color });
     });
+    shuffleOvals(cells, o.shuffle || 0);
     c.bandColor = paint(cells, C);
     cells.forEach((cell) => drawCell(ctx, th, cell));
     strokeGrid(ctx, th, cells);

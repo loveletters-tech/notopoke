@@ -485,7 +485,7 @@ p.photo-free{display:flex;gap:6px;align-items:flex-start;padding:6px 10px}
 .collage[hidden]{display:none}
 .collage-inner{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px}
 .collage-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.collage-view img{max-width:100%;max-height:calc(100vh - 200px);object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.collage-view img{max-width:100%;max-height:calc(100vh - 250px);object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .collage-view img:not([src]){display:none}
 .collage-view .hint{color:#fff;text-align:center}
 .collage-acts{display:flex;flex-direction:column;gap:8px}
