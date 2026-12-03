@@ -266,10 +266,11 @@
     return "#cccccc";
   }
   // n 色をかぶりなく作る。0番目は主役のポケモンの色そのまま、あとは同じ明るさの淡い色
-  function palette(th, colors, n = 12) {
-    if (th.pixel) return Array.from({ length: n }, (_, i) => GBC[[0, 1, 3][i % 3]]);
-    const h0 = hexToOklch(colors[0] || "#ffd84d")[2];
-    return Array.from({ length: n }, (_, i) => (i === 0 ? (colors[0] || "#ffd84d") : oklchToHex(0.9, 0.065, h0 + i * GOLDEN)));
+  // seed が 0 以外（「色を変える」）のときは、同じルールのまま最初の色相をランダムにずらす（文字の面も同じ明るさの濃いめの色に）
+  function palette(th, colors, n = 12, seed = 0) {
+    if (th.pixel) return Array.from({ length: n }, (_, i) => GBC[[0, 1, 3][(i + seed) % 3]]);
+    const h0 = hexToOklch(colors[0] || "#ffd84d")[2] + (seed ? (seed * GOLDEN * 0.37 + seed * 53) % 360 : 0);
+    return Array.from({ length: n }, (_, i) => (i === 0 ? (seed ? oklchToHex(0.85, 0.11, h0) : (colors[0] || "#ffd84d")) : oklchToHex(0.9, 0.065, h0 + i * GOLDEN)));
   }
   // 見える色面（文字の面・色の帯・楕円や絵のまわり）にだけ、順番に別の色を配る。四角い写真で隠れる面には配らない
   function paint(cells, P) {
@@ -286,7 +287,7 @@
   // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}] }
   function spot(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
-    const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || []);
+    const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || [], 12, o.colorSeed || 0);
     const items = o.items.slice(0, MAX_ITEMS[ri]);
     const cells = RECIPES[ri](Math.max(1, items.length), C);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
@@ -302,7 +303,7 @@
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
-    const C = palette(th, o.colors || [], o.spots.length + 3);
+    const C = palette(th, o.colors || [], o.spots.length + 3, o.colorSeed || 0);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
     const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
     const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];
