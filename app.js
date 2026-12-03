@@ -385,6 +385,7 @@
       }).join("")}
       </div>
       ${photoSlotHTML(s, false)}
+      ${collageReady(s) ? `<button class="btn" style="display:block;width:100%;margin-top:8px" data-collage="${s.id}"><span class="ms">auto_awesome_mosaic</span>写真を1枚にまとめる</button>` : ""}
       ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
@@ -883,7 +884,7 @@
     delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
     sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
     thunderstorm: "zap", visibility: "eye", visibility_off: "eye-off", add_circle: "plus-box", do_not_disturb_on: "minus-box",
-    workspace_premium: "trophy" };
+    workspace_premium: "trophy", auto_awesome_mosaic: "image-2-plus" };
   function pixIcon(el) {
     const n = PX[el.textContent.trim()];
     if (!n) { el.classList.remove("px"); return; }
@@ -951,6 +952,121 @@
     e.setUint32(12, csize, true); e.setUint32(16, off, true);
     return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
   }
+  // ---------- 写真コラージュ（雑誌ふうの1枚。端末内の canvas で合成し、共有シートで保存）----------
+  // ポケモンの絵は表示時に読み込むだけ（リポジトリには入れない）。canvas に描いて保存できるのは CORS を許している画像だけなので、
+  // 公式ずかん → PokeAPI の公式アートワーク の順に試して、だめならモンスターボールの線画にする
+  const OA = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/";
+  const artCache = {};
+  const canDraw = (im) => { try { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); return true; } catch { return false; } };
+  async function monImg(p) {
+    if (state.imgMode !== "official") return null;
+    const key = p.id + (state.theme === "gb" ? ":gb" : "");
+    if (key in artCache) return artCache[key];
+    const tries = [];
+    if (state.theme === "gb" && p.no) tries.push(spriteSrc(p));
+    if (p.img) tries.push(OFFICIAL_IMG(p.img));
+    if (p.no) tries.push(`${OA}${p.no}.png`);
+    let im = null;
+    for (const u of tries) { im = await NotoCollage.loadImg(u, true); if (im && canDraw(im)) break; im = null; }
+    return (artCache[key] = im);
+  }
+  const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`; };
+  const foundDays = () => [...new Set(Object.values(state.found).filter((v) => typeof v === "number").map(ymd))].sort();
+  const uniq = (a) => [...new Set(a)];
+  const namesShort = (ns, max = 3) => (ns = uniq(ns), ns.length > max ? `${ns.slice(0, max).join("・")} ほか${ns.length - max}` : ns.join("・"));
+  const plainName = (s) => s.name.replace(/[（(].*$/, "").trim();
+  const shortName = (s) => s.short || plainName(s);
+  const isFutaKind = (k) => /ポケふた/.test(k || "");
+  const collageReady = (s) => spotAny(s) || !!photoURL[psKey("p:" + s.id)] || !!photoURL[psKey("d:" + s.id)];
+  // スポットの中身：見つけたもの（写真があれば写真、なければポケモンの絵）＋フォトスポットの写真
+  function spotParts(s) {
+    const groups = []; let first = null;
+    for (const fs of spotGroups(s)) {
+      const ts = fs.map((f) => state.found[fkey(s.id, tok(f))]);
+      if (!ts.every(Boolean)) continue;
+      const t = Math.min(...ts.filter((v) => typeof v === "number")); if (isFinite(t) && (!first || t < first)) first = t;
+      groups.push({ fs, mons: fs.map((f) => byId[f.p]), futa: isFutaKind(fs[0].kind), photo: groupPhoto(s.id, fs.map(tok)) });
+    }
+    return { groups, first, free: photoURL[psKey("p:" + s.id)], digital: photoURL[psKey("d:" + s.id)] };
+  }
+  const objImg = (u) => NotoCollage.loadImg(u, false);
+  async function spotCollage(s, shift) {
+    const { groups, first, free, digital } = spotParts(s);
+    const photos = [], subs = [];
+    if (free) photos.push({ img: await objImg(free), tag: "フォトスポット" });
+    for (const g of groups) {
+      const tag = `${g.futa ? "ポケふた" : "像"}｜${namesShort(g.mons.map((m) => m.name), 4)}`;
+      if (g.photo) photos.push({ img: await objImg(g.photo), tag });
+      else subs.push({ mon: { name: g.mons[0].name, img: await monImg(g.mons[0]) }, tag });
+    }
+    if (digital) photos.push({ img: await objImg(digital), tag: "デジタルフォトスポット" });
+    const items = [...photos.filter((x) => x.img), ...subs];
+    const days = foundDays(); const d = first ? ymd(first) : ymd(Date.now());
+    const credits = [[first && days.includes(d) ? `Day ${days.indexOf(d) + 1}` : "", d]];
+    const futa = groups.filter((g) => g.futa).flatMap((g) => g.mons.map((m) => m.name));
+    const zo = groups.filter((g) => !g.futa).flatMap((g) => g.mons.map((m) => m.name));
+    if (futa.length) credits.push(["ポケふた", namesShort(futa)]);
+    if (zo.length) credits.push(["像", namesShort(zo)]);
+    const colors = uniq([...groups.flatMap((g) => g.mons), ...s.finds.map((f) => byId[f.p])].map((m) => m.color).filter(Boolean));
+    const i = SPOTS.indexOf(s);
+    return NotoCollage.spot({ theme: state.theme === "gb" ? "gb" : "paper", recipe: i + shift, title: plainName(s),
+      label: `NOTO POKEDEX  No.${String(i + 1).padStart(2, "0")}`, credits, colors, items });
+  }
+  async function tripCollage(shift) {
+    const spots = []; let futa = 0, zo = 0;
+    for (const s of SPOTS) {
+      const { groups, free, digital } = spotParts(s);
+      futa += groups.filter((g) => g.futa).length; zo += groups.filter((g) => !g.futa).length;
+      const withPhoto = groups.find((g) => g.photo);
+      const u = free || digital || (withPhoto && withPhoto.photo);
+      const g0 = groups[0]; if (!u && !g0) continue;
+      const m0 = (g0 ? g0.mons[0] : byId[s.finds[0].p]);
+      const item = u ? { img: await objImg(u), tag: shortName(s) } : { mon: { name: m0.name, img: await monImg(m0) }, tag: shortName(s) };
+      if (!item.img && !item.mon) continue;
+      spots.push({ item, color: m0.color || "#ffd84d" });
+    }
+    if (!spots.length) return null;
+    const days = foundDays();
+    const range = days.length > 1 ? `${days[0]}–${days[days.length - 1].slice(days[0].slice(0, 8) === days[days.length - 1].slice(0, 8) ? 8 : 5)}` : days[0] || ymd(Date.now());
+    const main = activeMain(); const got = main.filter((p) => isFound(p.id)).length;
+    const pal = ["#ffd84d", "#ffd9d5", "#d5e3e0", "#ffe9a8"];
+    return NotoCollage.trip({ theme: state.theme === "gb" ? "gb" : "paper", title: "能登ポケモン旅", label: `NOTO POKEDEX  ${range}`,
+      colors: [pal[shift % pal.length]], spots,
+      credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・像 ${zo}・写真 ${allPhotos().length}`]] });
+  }
+  const COLLAGE_FONTS = ['900 40px "Zen Old Mincho"', '700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];
+  const fontsReady = () => Promise.race([Promise.all(COLLAGE_FONTS.map((f) => document.fonts.load(f, "能登ポケモン旅の駅あア"))).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  let collageJob = null; let collageBlob = null;
+  async function showCollage(job) {
+    collageJob = job; collageBlob = null;
+    const img = $("#collageImg"); img.removeAttribute("src"); $("#collageMsg").textContent = "1枚にまとめています…";
+    $("#collageShare").disabled = true;
+    $("#collage").hidden = false;
+    try {
+      await fontsReady();
+      const c = job.kind === "trip" ? await tripCollage(job.shift) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift);
+      if (!c) { $("#collageMsg").textContent = "まだ見つけたポケモンも写真もありません"; return; }
+      collageBlob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+      if (collageJob !== job) return;
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(collageBlob); $("#collageMsg").textContent = ""; $("#collageShare").disabled = false;
+    } catch (e) { $("#collageMsg").textContent = "うまく作れませんでした"; }
+  }
+  document.addEventListener("click", (e) => { const t = e.target.closest("[data-collage]"); if (t) showCollage({ kind: "spot", sid: t.dataset.collage, shift: 0 }); });
+  $("#tripCollageBtn").onclick = () => showCollage({ kind: "trip", shift: 0 });
+  $("#collageNext").onclick = () => collageJob && showCollage({ ...collageJob, shift: collageJob.shift + 1 });
+  $("#collageClose").onclick = () => { $("#collage").hidden = true; collageJob = null; };
+  $("#collageShare").onclick = async () => {
+    if (!collageBlob || !collageJob) return;
+    const name = collageJob.kind === "trip" ? "noto-trip.jpg" : `noto-${collageJob.sid}.jpg`;
+    const file = new File([collageBlob], name, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "能登ポケモン旅" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(collageBlob); const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
   function refreshSaveAll() { const n = allPhotos().length; $("#saveAllLabel").textContent = n ? `写真をまとめて保存（${n}枚）` : "写真をまとめて保存"; }
   $("#saveAllBtn").onclick = async () => {
     const list = allPhotos();

@@ -479,3 +479,15 @@ p.photo-spot{display:flex;gap:6px;align-items:flex-start;padding:6px 10px}
 p.photo-free{display:flex;gap:6px;align-items:flex-start;padding:6px 10px}
 .photo-free .ms{flex:none;margin-top:2px}
 .photo-free .proof{margin-top:10px}
+
+/* 写真コラージュのプレビュー */
+.collage{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(20,10,20,.8)}
+.collage[hidden]{display:none}
+.collage-inner{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px}
+.collage-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.collage-view img{max-width:100%;max-height:calc(100vh - 220px);object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.collage-view img:not([src]){display:none}
+.collage-view .hint{color:#fff;text-align:center}
+.collage-acts{display:flex;flex-direction:column;gap:8px}
+.collage-acts .btn{width:100%;margin:0;white-space:nowrap}
+.collage-acts .btn[hidden]{display:none}
