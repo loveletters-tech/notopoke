@@ -469,3 +469,9 @@ body.mk-dragging{user-select:none;-webkit-user-select:none}
 .mk-edit .ms{font-size:15px!important}
 .mk-ckbtns{display:flex;flex-wrap:wrap;gap:6px}
 .mk-staybtn{width:100%;margin:0 0 6px}
+.photo-spot{font-size:12.5px;line-height:1.6;color:#0b5a7a;background:#e3f4fb;border-radius:10px;padding:8px 10px;margin:8px 0}
+p.photo-spot{display:flex;gap:6px;align-items:flex-start;padding:6px 10px}
+.photo-spot .ms{flex:none;margin-top:2px}
+.ps-head{display:flex;gap:6px;align-items:center;font-size:13.5px;margin-bottom:2px}
+.photo-spot .proof{margin-top:10px}
+.shop-box{font-size:12.5px;line-height:1.6;color:#6a3d00;background:#fff4dc;border-radius:10px;padding:8px 10px;margin:8px 0}
