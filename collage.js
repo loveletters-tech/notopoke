@@ -51,16 +51,40 @@
 
   // キャプション：写真の枠の下辺にくっつける（左下・右下・下中央）
   // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
+  // キャプションの文字はどの枠でも同じ大きさ。枠に入らないときは「・」で2行にし、それでも入らなければ「ほかN」で省く
+  const CAP = 17;
+  function captionLines(ctx, text, maxW) {
+    const fits = (ls) => ls.every((l) => ctx.measureText(l).width <= maxW);
+    if (fits([text])) return [text];
+    const m = text.match(/^(.*?[｜|])?(.*)$/); const head = m[1] || ""; const names = m[2].split("・");
+    if (names.length > 1) {
+      for (let k = Math.ceil(names.length / 2); k < names.length; k++) {
+        const ls = [head + names.slice(0, k).join("・") + "・", names.slice(k).join("・")];
+        if (fits(ls)) return ls;
+      }
+      for (let k = names.length - 1; k >= 1; k--) {
+        const one = `${head}${names.slice(0, k).join("・")} ほか${names.length - k}`;
+        if (fits([one])) return [one];
+        const two = [head + names.slice(0, Math.ceil(k / 2)).join("・") + "・", `${names.slice(Math.ceil(k / 2), k).join("・")} ほか${names.length - k}`];
+        if (k > 1 && fits(two)) return two;
+      }
+    }
+    let t = text; while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return [t + "…"];
+  }
+  // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
   function caption(ctx, th, text, c, align, noPhoto) {
-    const size = Math.round(Math.min(22, Math.max(15, c.w / 24)));
-    const iconW = noPhoto ? size * 1.45 : 0;
-    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, c.w - 40 - iconW);
-    const w = Math.ceil(ctx.measureText(text).width + s * 1.1 + iconW), h = Math.ceil(s * 1.9);
+    const s = CAP; const pad = s * 0.55; const iconW = noPhoto ? s * 1.45 : 0;
+    ctx.font = `700 ${s}px ${th.sans}`;
+    const lines = captionLines(ctx, text, c.w - pad * 2 - iconW - 4);
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const lh = s * 1.4; const w = Math.ceil(Math.min(c.w, tw + pad * 2 + iconW)), h = Math.ceil(lh * lines.length + s * 0.6);
     const x = align === "left" ? c.x : align === "right" ? c.x + c.w - w : c.x + (c.w - w) / 2, y = c.y + c.h - h;
     ctx.fillStyle = th.tagBg; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.strokeRect(x, y, w, h);
-    if (noPhoto) cameraOff(ctx, th, x + s * 0.55, y + h / 2, s);
-    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + s * 0.55 + iconW, y + h / 2 + 1);
+    if (noPhoto) cameraOff(ctx, th, x + pad, y + s * 0.3 + lh / 2, s);
+    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = `700 ${s}px ${th.sans}`;
+    lines.forEach((l, i) => ctx.fillText(l, x + pad + iconW, y + s * 0.3 + lh * (i + 0.5) + 1));
   }
   // カメラに斜線のアイコン（線画）
   function cameraOff(ctx, th, x, cy, s) {
