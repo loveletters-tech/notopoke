@@ -1,0 +1,4 @@
+# GitHub Pages: README.md をページとして公開しない（検索に出さないため。サイト本体は index.html の noindex で除外）
+exclude:
+  - README.md
+  - _config.yml
