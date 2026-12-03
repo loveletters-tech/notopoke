@@ -7,6 +7,11 @@ window.PlanMaker = (() => {
   const RALLY_END = "2027-03-07";
   const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
   const QR_READ_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+  // 外部ライブラリは中身のハッシュを確かめてから実行する（CDNが書きかえられても動かない）
+  const SRI = {
+    [QR_LIB]: "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k",
+    [QR_READ_LIB]: "sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx",
+  };
 
   // スタンプラリーの押印場所（ポケふた＝A賞、観光地＝B賞）。時間は「時」の数字（16.5 = 16:30）
   const RALLY = {
@@ -109,9 +114,47 @@ window.PlanMaker = (() => {
     if (code[0] === "1") bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
     return normalize(JSON.parse(new TextDecoder().decode(bytes)));
   }
+  // QR・リンクから来たデータは信用しない：型と長さをそろえ、決まった形以外は捨てる
+  const str = (v, max) => (v == null || v === false ? "" : String(v)).slice(0, max);
+  const num = (v) => (v == null || v === "" || !Number.isFinite(+v) ? null : +v);
+  const hhmm = (v) => (/^\d{1,2}:\d{2}$/.test(v || "") ? v : "");
+  const fixPlace = (o, keys) => {
+    if (o.name != null) o.name = str(o.name, 80);
+    if (o.tel != null) o.tel = str(o.tel, 20);
+    ["lat", "lng"].forEach((k) => { if (k in o) o[k] = num(o[k]); });
+    keys.forEach((k) => { if (o[k] != null) o[k] = hhmm(o[k]); });
+    return o;
+  };
+  const fixStop = (st) => {
+    if (!st || typeof st !== "object" || Array.isArray(st)) return null;
+    const o = {};
+    if (st.s != null) { if (!Object.prototype.hasOwnProperty.call(RALLY, st.s) && !spotOf(st.s)) return null; o.s = String(st.s); }
+    if (st.n != null) o.n = str(st.n, 80);
+    if (st.p != null) o.p = str(st.p, 80);
+    if (st.k != null) o.k = ["food", "stay", "other"].includes(st.k) ? st.k : "other";
+    if (st.la != null) o.la = num(st.la);
+    if (st.lo != null) o.lo = num(st.lo);
+    if (st.tel != null) o.tel = str(st.tel, 20);
+    if (st.h != null) o.h = str(st.h, 60);
+    if (st.a != null) o.a = hhmm(st.a);
+    if (st.b != null) o.b = hhmm(st.b);
+    if (st.x != null) o.x = str(st.x, 300);
+    return o.s || o.p != null ? o : null;
+  };
   function normalize(p) {
-    if (!p || !Array.isArray(p.D) || !p.D.length) throw new Error("bad");
-    p.id = p.id || newId(); p.title = p.title || "能登ポケモンの旅";
+    if (!p || typeof p !== "object" || !Array.isArray(p.D) || !p.D.length) throw new Error("bad");
+    p.D = p.D.slice(0, 14).map((day) => (Array.isArray(day) ? day.slice(0, 40).map(fixStop).filter(Boolean) : []));
+    p.id = /^[0-9a-z]{1,16}$/.test(p.id || "") ? p.id : newId();
+    p.title = str(p.title, 80) || "能登ポケモンの旅";
+    p.date = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") && !isNaN(new Date(p.date + "T00:00:00")) ? p.date : nextSat();
+    if (p.members != null) p.members = str(p.members, 200);
+    if (p.memo != null) p.memo = str(p.memo, 500);
+    if (p.stays != null && !Array.isArray(p.stays)) p.stays = null;
+    if (p.stays) p.stays = p.stays.slice(0, 14).map((s) => (s && typeof s === "object" ? fixPlace(s, ["in", "out"]) : {}));
+    if (p.stay && typeof p.stay === "object") fixPlace(p.stay, ["in", "out"]); else delete p.stay;
+    if (p.start != null) p.start = p.start && typeof p.start === "object" ? fixPlace(p.start, ["t"]) : null;
+    p.T = Array.isArray(p.T) ? p.T.slice(0, 14).map((t) => str(t, 40)) : [];
+    p.ck = Array.isArray(p.ck) ? p.ck.slice(0, 100).map((t) => str(t, 200)) : null;
     if (!p.stays) p.stays = [p.stay || {}];
     delete p.stay;
     p.stays = p.stays.map((s) => Object.assign(emptyStay(), s || {}));
@@ -732,7 +775,7 @@ window.PlanMaker = (() => {
 
   // ---------- QR コード ----------
   const libs = {};
-  const loadLib = (src) => libs[src] || (libs[src] = new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { delete libs[src]; ng(); }; document.head.appendChild(s); }));
+  const loadLib = (src) => libs[src] || (libs[src] = new Promise((ok, ng) => { const s = document.createElement("script"); if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = "anonymous"; } s.src = src; s.onload = ok; s.onerror = () => { delete libs[src]; ng(); }; document.head.appendChild(s); }));
   async function qrCanvas(text, title) {
     await loadLib(QR_LIB);
     const q = qrcode(0, "L"); q.addData(text, "Byte");
