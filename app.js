@@ -417,6 +417,28 @@
   }
   // ---------- よてい（暗号化・パスワードで復号） ----------
   let TRIP = null, TRIP_TIPS = [], TRIP_DATA = {};
+  // OWN = パスワードで開いた自分たちのしおり、CUR = いま表示中の予定（{kind:"own"} か {kind:"custom", id}）
+  let OWN = null, CUR = null;
+  const ACT_KEY = "notoDex.active";
+  const setActive = (v) => { try { localStorage.setItem(ACT_KEY, v); } catch {} };
+  const getActive = () => { try { return localStorage.getItem(ACT_KEY); } catch { return null; } };
+  const clearRoutes = () => { routeLayers.forEach((l) => l.remove()); routeLayers = []; };
+  // 予定を表示する（自分たちのしおり・作った予定のどちらも同じ形のデータ）
+  function showData(d, cur, offKey) {
+    clearRoutes(); wxData = null;
+    TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || []; TRIP_DATA = d; CUR = cur;
+    // 予定が変わったときだけ、今回の対象スポットを予定に合わせて入れ直す
+    if (d.OFF_SPOTS && state.tripOffVer !== offKey) {
+      state.off.spots = {}; d.OFF_SPOTS.forEach((id) => (state.off.spots[id] = true));
+      state.tripOffVer = offKey; save(); refreshAll();
+    }
+    renderPlan(); addRoutes(); setRouteButtons();
+  }
+  function goHome() {
+    clearRoutes(); TRIP = null; TRIP_TIPS = []; TRIP_DATA = {}; CUR = null;
+    setActive("home"); setRouteButtons(); renderPlan(); window.scrollTo(0, 0);
+  }
+  const openOwn = () => { if (OWN) { setActive("own"); showData(OWN, { kind: "own" }, OWN.OFF_VER || 1); window.scrollTo(0, 0); } };
   const PASS_KEY = "notoDex.pass";
   const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   async function decryptTrip(pass) {
@@ -429,26 +451,32 @@
   }
   async function unlock(pass, remember) {
     const d = await decryptTrip(pass);
-    TRIP = d.TRIP; TRIP_TIPS = d.TRIP_TIPS || []; TRIP_DATA = d;
-    // 予定が変わって OFF_VER が上がったときだけ、今回の対象スポットを予定に合わせて入れ直す
-    const ver = d.OFF_VER || 1;
-    if (d.OFF_SPOTS && state.tripOffVer !== ver) {
-      state.off.spots = {}; d.OFF_SPOTS.forEach((id) => (state.off.spots[id] = true));
-      state.tripOffVer = ver; save(); refreshAll();
-    }
+    OWN = d;
     if (remember) { try { localStorage.setItem(PASS_KEY, pass); } catch {} }
-    renderPlan(); addRoutes(); setRouteButtons();
+    openOwn();
   }
-  async function tryStoredPass() {
+  // 起動時：保存したパスワードで自分たちのしおりを用意してから、前回見ていた予定を開く
+  async function boot() {
     let p = null; try { p = localStorage.getItem(PASS_KEY); } catch {}
-    if (p) { try { await unlock(p, false); } catch { try { localStorage.removeItem(PASS_KEY); } catch {} } }
+    if (p) { try { OWN = await decryptTrip(p); } catch { try { localStorage.removeItem(PASS_KEY); } catch {} } }
+    const PM = window.PlanMaker;
+    if (PM && await PM.boot()) return;                     // QRのリンクから開いた・作った予定を見ていた
+    if (OWN && getActive() !== "home") return openOwn();
+    renderPlan(); setRouteButtons();
   }
   function lockAgain() {
     try { localStorage.removeItem(PASS_KEY); } catch {}
-    TRIP = null; TRIP_TIPS = []; TRIP_DATA = {}; routeLayers.forEach((l) => l.remove()); routeLayers = []; setRouteButtons(); renderPlan();
+    OWN = null;
+    if (CUR && CUR.kind === "own") goHome(); else { setRouteButtons(); renderPlan(); }
   }
   function renderLock() {
-    $("#planBody").innerHTML = `
+    const PM = window.PlanMaker;
+    $("#planBody").innerHTML = (OWN ? `
+      <div class="lock">
+        <span class="ms lock-icon">lock_open</span>
+        <h2>自分たちのしおり</h2>
+        <button class="btn" data-plan="own"><span class="ms sm">event_note</span>ひらく</button>
+      </div>` : `
       <form class="lock" id="lockForm">
         <span class="ms lock-icon">lock</span>
         <h2>よていは パスワードで まもられています</h2>
@@ -456,7 +484,9 @@
         <input id="lockPass" type="password" autocomplete="current-password" placeholder="パスワード" required>
         <p class="lock-err" id="lockErr" hidden>パスワードがちがうようです</p>
         <button class="btn" type="submit"><span class="ms sm">lock_open</span>ひらく</button>
-      </form>`;
+      </form>`) + (PM ? PM.homeHTML() : "");
+    if (PM) PM.bindHome();
+    if (!$("#lockForm")) return;
     $("#lockForm").onsubmit = async (e) => {
       e.preventDefault();
       try { await unlock($("#lockPass").value, true); }
@@ -464,12 +494,12 @@
     };
   }
   let routeLayers = [];
-  const routeColor = (day) => state.theme === "gb" ? (day.id === "d2" ? "#6c6c54" : "#3c3c30") : day.color;
+  const routeColor = (day) => state.theme === "gb" ? (day.id === "d2" || day.id === "d4" ? "#6c6c54" : "#3c3c30") : day.color;
   function addRoutes() {
     if (!map || !TRIP || routeLayers.length) return;
     TRIP.forEach((day) => {
       const pts = day.stops.map(stopLL).filter(Boolean);
-      const line = L.polyline(pts, { color: routeColor(day), weight: 5, opacity: .85, dashArray: day.id === "d2" ? "8 8" : null })
+      const line = L.polyline(pts, { color: routeColor(day), weight: 5, opacity: .85, dashArray: day.id === "d2" || day.id === "d4" ? "8 8" : null })
         .bindPopup(`<b>${esc(day.date)}</b><br>${esc(day.title)}<br><a href="${dayRouteLink(day)}" target="_blank" rel="noopener">Googleマップでルートを開く</a>`);
       line.dayId = day.id; line.day = day;
       if (!(state.routeHide || {})[day.id]) line.addTo(map);
@@ -505,11 +535,15 @@
       b.querySelector(".ms").textContent = off ? "visibility_off" : "visibility";
     });
   }
+  // 日数ぶんの「表示切り替え」と「Googleマップでルート」ボタンを作る
+  const shortDate = (day) => day.iso ? `${+day.iso.slice(5, 7)}/${+day.iso.slice(8, 10)}（${"日月火水木金土"[new Date(day.iso + "T00:00:00").getDay()]}）` : day.date;
   function setRouteButtons() {
+    const box = $(".map-actions");
+    box.innerHTML = TRIP ? `
+      <div class="legend">${TRIP.map((d) => `<button data-route="${d.id}"><span class="ms sm">visibility</span><i style="background:${esc(d.color)}"></i>${esc(shortDate(d))}</button>`).join("")}</div>
+      ${TRIP.map((d) => `<a class="btn day-route" style="--day:${esc(d.color)}" target="_blank" rel="noopener" href="${dayRouteLink(d)}"><span class="ms">directions_car</span>${esc(shortDate(d).replace(/（.*/, ""))}のルートをGoogleマップで開く</a>`).join("")}` : "";
     paintLegend();
-    const on = !!TRIP;
-    document.querySelectorAll(".route-only").forEach((el) => (el.hidden = !on)); $("#relockBtn").hidden = !on;
-    if (on) { $("#routeD1").href = dayRouteLink(TRIP[0]); $("#routeD2").href = dayRouteLink(TRIP[1]); }
+    $("#relockBtn").hidden = !OWN;
   }
 
   const stopLL = (st) => {
@@ -549,7 +583,7 @@
     });
     return out;
   }
-  const wxKey = () => "notoDex.wx." + TRIP.map((d) => d.stops.map((st) => st.time).join("|")).join("/").length;
+  const wxKey = () => { const t = JSON.stringify(TRIP.map((d) => [d.iso, d.stops.map((st) => [st.time, stopLL(st)])])); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "notoDex.wx." + h; };
   async function loadWeather() {
     if (!TRIP) return;
     if (wxData) return paintWeather();
@@ -592,10 +626,22 @@
     });
   }
   function renderPlan() {
+    const PM = window.PlanMaker;
+    if (PM && PM.editing()) return;                     // 予定をつくっている途中は画面を上書きしない
     if (!TRIP) return renderLock();
     const D = TRIP_DATA, ov = D.OVERVIEW, ck = D.CHECKLIST;
     if (!state.packed) state.packed = {};
-    $("#planBody").innerHTML = (ov ? `
+    const pk = (i) => (CUR && CUR.kind === "custom" ? `${CUR.id}:${i}` : i);
+    const bar = CUR && CUR.kind === "custom" ? `
+      <div class="plan-bar">
+        <button class="btn small ghost" data-plan="home"><span class="ms sm">arrow_back</span>いちらん</button>
+        <button class="btn small ghost" data-plan="edit"><span class="ms sm">edit</span>へんしゅう</button>
+        <button class="btn small" data-plan="qr"><span class="ms sm">qr_code_2</span>QRコード</button>
+      </div>` : `
+      <div class="plan-bar">
+        <button class="btn small ghost" data-plan="home"><span class="ms sm">arrow_back</span>予定のいちらん</button>
+      </div>`;
+    $("#planBody").innerHTML = bar + (ov ? `
       <section class="plan-ov">
         <h2>${esc(ov.title)}</h2>
         <dl>${ov.rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "TEL" && ov.tel ? `<a href="tel:${esc(ov.tel)}">${esc(v)}</a>` : esc(v).replace(/\n/g, "<br>")}</dd>`).join("")}</dl>
@@ -603,7 +649,7 @@
       (D.SECTIONS || []).map((sec) => `
       <section class="plan-sec">
         <h2 class="day-head">${esc(sec.title)}${sec.sub ? `<small>${esc(sec.sub)}</small>` : ""}</h2>
-        <ul>${sec.items.map(li).join("")}</ul>
+        ${sec.html || `<ul>${sec.items.map(li).join("")}</ul>`}
       </section>`).join("") +
       `<p class="wx-note"><span class="ms sm">partly_cloudy_day</span>各スポットの天気は、滞在する時間帯の予報です（Open-Meteo、1時間ごとに更新）。</p>` +
       TRIP.map((day) => `
@@ -638,7 +684,7 @@
       <section class="plan-sec plan-check">
         <h2 class="day-head">${esc(ck.title)}</h2>
         ${ck.note ? `<p class="hint">${esc(ck.note)}</p>` : ""}
-        ${ck.items.map((t, i) => `<label class="ck"><input type="checkbox" data-pack="${i}" ${state.packed[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
+        ${ck.items.map((t, i) => `<label class="ck"><input type="checkbox" data-pack="${pk(i)}" ${state.packed[pk(i)] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
       </section>` : "") +
       (TRIP_TIPS.length ? `
       <section class="tips">
@@ -646,6 +692,7 @@
         ${TRIP_TIPS.map((t) => `<div class="tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join("")}
       </section>` : "");
     loadWeather();
+    if (PM) PM.afterRender(TRIP_DATA);
     document.querySelectorAll("[data-pack]").forEach((c) => (c.onchange = () => {
       if (c.checked) state.packed[c.dataset.pack] = true; else delete state.packed[c.dataset.pack];
       save();
@@ -759,7 +806,7 @@
   function pixIcon(el) {
     const n = PX[el.textContent.trim()];
     if (!n) { el.classList.remove("px"); return; }
-    el.style.setProperty("--px", `url("px/${n}.svg?v=57")`);
+    el.style.setProperty("--px", `url("px/${n}.svg?v=58")`);
     el.classList.add("px");
   }
   const pixAll = (root) => root.querySelectorAll && root.querySelectorAll(".ms").forEach(pixIcon);
@@ -784,8 +831,17 @@
   $("#resetBtn").onclick = () => {
     if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
   };
+  window.NotoApp = { showData, goHome, openOwn, own: () => OWN, cur: () => CUR, esc, renderPlan, setActive,
+    stopLL, dayRouteLink, WX, sunsetOf: null };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-plan]"); if (!t) return;
+    const a = t.dataset.plan;
+    if (a === "home") return goHome();
+    if (a === "own") return openOwn();
+    if (window.PlanMaker) window.PlanMaker.action(a, t, CUR);
+  });
   setRouteButtons();
-  tryStoredPass();
+  boot();
 
   refreshAll();
   placeAll(false);
