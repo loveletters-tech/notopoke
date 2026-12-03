@@ -17,21 +17,24 @@
   // いっしょにいるポケモンは、グループ先頭の kind を共有する
   for (const s of SPOTS) for (const f of s.finds) if (f.g && !f.kind) f.kind = (s.finds.find((y) => y.g === f.g && y.kind) || {}).kind || "";
   const fkey = (spot, p) => `${spot}:${p}`;
+  // 記録のキー用トークン。同じスポットで同じポケモンが別の物（ポケふたと像など）にいるときは k で区別（"pid@k"）
+  const tok = (f) => f.p + (f.k ? "@" + f.k : "");
+  const pidOf = (t) => String(t).split("@")[0];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const isFound = (pid) => SPOTS.some((s) => s.finds.some((f) => f.p === pid && state.found[fkey(s.id, pid)]));
+  const isFound = (pid) => SPOTS.some((s) => s.finds.some((f) => f.p === pid && state.found[fkey(s.id, tok(f))]));
   const firstFound = (pid) => {
     let best = null;
     for (const s of SPOTS) for (const f of s.finds) {
-      const t = f.p === pid && state.found[fkey(s.id, pid)];
+      const t = f.p === pid && state.found[fkey(s.id, tok(f))];
       if (t && (!best || t < best.t)) best = { t, spot: s };
     }
     return best;
   };
   // 同じポケふた・同じ像に一緒にいるポケモン（finds の g が同じ）はまとめて記録する
   const groupPids = (sid, pid) => {
-    const s = SPOTS.find((x) => x.id === sid); const f = s && s.finds.find((y) => y.p === pid);
-    return f && f.g ? s.finds.filter((y) => y.g === f.g).map((y) => y.p) : [pid];
+    const s = SPOTS.find((x) => x.id === sid); const f = s && s.finds.find((y) => tok(y) === pid);
+    return f && f.g ? s.finds.filter((y) => y.g === f.g).map(tok) : [pid];
   };
   const spotGroups = (s) => {
     const out = []; const seen = {};
@@ -56,8 +59,9 @@
   };
   const monOn = (pid) => !monStatus(pid);
   const STATUS_LABEL = { off: "対象外", spot: "対象外", repair: "修理中" };
-  const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, f.p)]);
-  const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, f.p)]);
+  const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, tok(f))]);
+  const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, tok(f))]);
+  const spotMons = (s) => [...new Set(s.finds.map((f) => f.p))];
 
   // 初代ふうテーマではドット絵（PokeAPI/sprites をGitHubから表示時に読み込むだけ。リポジトリには含めない）
   // 151番まではゲームボーイ版（赤・緑）、649番まではブラック・ホワイト版、それ以降は同じ大きさのドット絵
@@ -189,8 +193,8 @@
     const pids = groupPids(sid, pid);
     const u = groupPhoto(sid, pids); if (!u) return;
     const blob = await fetch(u).then((r) => r.blob());
-    const spot = SPOTS.find((x) => x.id === sid); const name = pids.map((x) => byId[x].name).join("・");
-    const file = new File([blob], `noto-pokedex-${byId[pid].no}-${sid}.jpg`, { type: "image/jpeg" });
+    const spot = SPOTS.find((x) => x.id === sid); const name = pids.map((x) => byId[pidOf(x)].name).join("・");
+    const file = new File([blob], `noto-pokedex-${byId[pidOf(pid)].no}-${sid}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `${name}（${spot.name}）` }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
@@ -287,7 +291,7 @@
     const seen = main.concat(bonus).filter((p) => isFound(p.id)).length;
     const seenMain = main.filter((p) => isFound(p.id)).length;
     const futa = SPOTS.filter((s) => s.pokefuta && !s.bonus && !spotOff(s));
-    const futaDone = futa.filter(spotAny).length;
+    const futaDone = futa.filter((s) => s.finds.some((f) => /^ポケふた/.test(f.kind || "") && state.found[fkey(s.id, tok(f))])).length;
     $("#seenCount").textContent = seen;
     $("#totalCount").textContent = `${main.length}+${bonus.length}`;
     $("#stampCount").textContent = `${futaDone}/${futa.length}`;
@@ -306,7 +310,7 @@
   // ---------- 詳細シート ----------
   function openPokemon(pid) {
     const p = byId[pid]; const f = isFound(pid); const ff = firstFound(pid); const st = monStatus(pid);
-    const spots = SPOTS.filter((s) => s.finds.some((x) => x.p === pid));
+    const rows = SPOTS.flatMap((s) => s.finds.filter((x) => x.p === pid).map((x) => [s, x]));
     $("#sheetContent").innerHTML = `
       <div class="detail-head">
         <div class="pic">${picHTML(p, f)}</div>
@@ -319,19 +323,19 @@
         </div>
       </div>
       <div class="where"><h3>${f ? "いる ばしょ" : "ヒント：このへんに いるらしい"}</h3>
-      ${spots.map((s) => {
-        const x = s.finds.find((y) => y.p === pid); const t = state.found[fkey(s.id, pid)];
+      ${rows.map(([s, x]) => {
+        const tk = tok(x); const t = state.found[fkey(s.id, tk)];
         const rp = findRepair(s, x);
         return `<div class="spot-row ${t ? "done" : ""} ${spotOff(s) || rp ? "off" : ""}">
           <div class="sn">${esc(s.name)}${rp ? ` <span class="off-tag repair">修理中</span>` : spotOff(s) ? ` <span class="off-tag off">対象外</span>` : ""}</div>
-          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}${x.g ? `（${groupPids(s.id, pid).length}体いっしょ）` : ""}</div>
+          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}${x.g ? `（${groupPids(s.id, tk).length}体いっしょ）` : ""}</div>
           ${rp ? `<div class="sk">${esc(rp)}</div>` : ""}
           <div class="acts">
-            ${t ? doneButtons(s.id, pid) : rp ? "" : findButtons(s.id, pid, "ここで みつけた！")}
+            ${t ? doneButtons(s.id, tk) : rp ? "" : findButtons(s.id, tk, "ここで みつけた！")}
             ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms sm">near_me</span>Googleマップ</a>` : ""}
           </div>
           ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : ""}
-          ${t ? proofHTML(s.id, pid) : ""}
+          ${t ? proofHTML(s.id, tk) : ""}
         </div>`;
       }).join("")}</div>
       ${offToggle("mon", pid, !!state.off.mons[pid], "このポケモン")}`;
@@ -362,7 +366,7 @@
       ${s.photo ? photoSpotHTML(s) : ""}
       <div class="where">
       ${spotGroups(s).map((fs) => {
-        const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, x.p)]); const rp = findRepair(s, f);
+        const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, tok(x))]); const rp = findRepair(s, f);
         const off = fs.every((x) => state.off.mons[x.p]);
         const sz = fs.length > 2 ? 44 : 52;
         return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
@@ -371,8 +375,8 @@
             <div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
             <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${fs.length > 1 ? `（${fs.length}体いっしょ）` : ""}${rp ? ` <span class="off-tag repair">修理中</span>` : off ? ` <span class="off-tag off">対象外</span>` : ""}</div>
             ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
-            <div class="acts">${t ? doneButtons(s.id, p.id) : rp ? "" : findButtons(s.id, p.id, "みつけた！")}</div>
-            ${t ? proofHTML(s.id, p.id) : ""}
+            <div class="acts">${t ? doneButtons(s.id, tok(f)) : rp ? "" : findButtons(s.id, tok(f), "みつけた！")}</div>
+            ${t ? proofHTML(s.id, tok(f)) : ""}
           </div></div>`;
       }).join("")}
       </div>
@@ -386,7 +390,7 @@
 
   function markFound(sid, pid) {
     const pids = groupPids(sid, pid);
-    const news = pids.filter((x) => !isFound(x)); const wasNew = news.length > 0;
+    const news = [...new Set(pids.map(pidOf))].filter((x) => !isFound(x)); const wasNew = news.length > 0;
     const now = Date.now();
     for (const x of pids) if (!state.found[fkey(sid, x)]) state.found[fkey(sid, x)] = now;
     save();
@@ -429,7 +433,7 @@
       return `<div class="spot-card ${done ? "done" : ""} ${off ? "off" : ""}" data-spot="${s.id}">
         <h3><span>${esc(s.name)}<div class="area">${esc(s.area)}${s.pokefuta ? " ・ ポケふた" : ""}</div></span>
           <span class="stamp ${spotAny(s) ? "on" : ""} ${off ? "off" : ""}">${off ? "対象外" : done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
-        <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
+        <div class="mons">${spotMons(s).map((pid) => `<div class="pic">${picHTML(byId[pid], s.finds.some((f) => f.p === pid && state.found[fkey(s.id, tok(f))]))}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
         ${s.photo ? `<p class="photo-spot"><span class="ms sm">${photoURL[psKey(s.id)] ? "check_circle" : "photo_camera"}</span>デジタルフォトスポットあり${photoURL[psKey(s.id)] ? "（写真のせた）" : ""}</p>` : ""}
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
@@ -469,7 +473,7 @@
   }
   const pinIcon = (s) => L.divIcon({ className: "", html: `<div class="pin ${spotAny(s) ? "done" : ""} ${spotOff(s) ? "off" : ""}"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
   function popupHTML(s) {
-    const names = s.finds.map((f) => (isFound(f.p) ? byId[f.p].name : "？？？")).join("・");
+    const names = spotMons(s).map((pid) => (isFound(pid) ? byId[pid].name : "？？？")).join("・");
     const off = spotOff(s);
     return `<b>${esc(s.name)}</b>${off ? ` <span class="off-tag off">対象外</span>` : ""}<br><small>${esc(s.area)}</small><br>${esc(names)}<br>
       <button class="pop-off ${off ? "" : "on"}" data-off="spot" data-id="${s.id}"><span class="ms sm">${off ? "radio_button_unchecked" : "check_circle"}</span>${off ? "今回は対象外（タップで対象に）" : "今回の対象（タップで外す）"}</button><br>
@@ -724,7 +728,7 @@
         <ol class="timeline">
           ${day.stops.map((st, i) => {
             const sp = !st.nopoke && st.spot && SPOTS.find((x) => x.id === st.spot);
-            const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, f.p)]).length : 0;
+            const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, tok(f))]).length : 0;
             return `<li>
               <div class="tl-time">${esc(st.time)}${st.star ? `<span class="tl-star">${esc(st.star)}</span>` : ""}</div>
               <div class="tl-card">
