@@ -107,13 +107,13 @@ html.gb .ms.px{color:inherit;width:1em;height:1em;display:inline-block;flex:none
 
 /* ===== 初代（ゲームボーイ）のウィンドウ枠：ドットで角を丸めた二重線（px/frame.svg を9分割で引き伸ばし） ===== */
 html.gb main,html.gb .progress-card,html.gb .sheet-body,html.gb .plan-ov,html.gb .info,html.gb .tl-card,html.gb .tabs,html.gb .tip,html.gb .dex-top,html.gb .leaflet-popup-content-wrapper{
-  border:16px solid transparent!important;border-image:url(px/frame.svg?v=57) 8 fill / 16px stretch!important;background:transparent!important;outline:0!important}
+  border:16px solid transparent!important;border-image:url(px/frame.svg?v=58) 8 fill / 16px stretch!important;background:transparent!important;outline:0!important}
 html.gb .card,html.gb .spot-card,html.gb .spot-row,html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .ck,html.gb .filter,
 html.gb .btn,html.gb .btn.ghost,html.gb .btn.danger,html.gb .btn.day1,html.gb .btn.day2,html.gb .day-route,html.gb .off-chip,html.gb .pop-off,
 html.gb .legend button,html.gb .radios label,html.gb .close,html.gb .panel input:not([type=radio]),html.gb .lock input[type=password],html.gb .detail-head .pic,html.gb .proof,html.gb .map{
-  border:6px solid transparent!important;border-image:url(px/btn.svg?v=57) 3 fill / 6px stretch!important;background:transparent!important;outline:0!important}
+  border:6px solid transparent!important;border-image:url(px/btn.svg?v=58) 3 fill / 6px stretch!important;background:transparent!important;outline:0!important}
 html.gb .btn.ok,html.gb .off-chip.on,html.gb .pop-off.on,html.gb .radios label:has(input:checked),html.gb .btn:active,html.gb .day-date,html.gb .tl-star,html.gb .off-tag{
-  border-image:url(px/btn-on.svg?v=57) 3 fill / 6px stretch!important;background:transparent!important;color:var(--gb0)!important}
+  border-image:url(px/btn-on.svg?v=58) 3 fill / 6px stretch!important;background:transparent!important;color:var(--gb0)!important}
 html.gb .day-date,html.gb .tl-star,html.gb .off-tag{border:4px solid transparent!important;border-image-width:4px!important}
 html.gb .card.off,html.gb .spot-card.off{opacity:.6}
 html.gb main{padding:8px}
@@ -147,9 +147,9 @@ html.gb *,html.gb *::before,html.gb *::after{transition:none!important;animation
 html.gb .leaflet-container{background:var(--gb0)}
 html.gb .leaflet-tile-pane{filter:none}
 html.gb img.leaflet-tile{filter:grayscale(1) contrast(.62) brightness(.83) sepia(1) saturate(.65) hue-rotate(22deg)!important}
-html.gb .pin{border:0!important;background:url(px/pin.svg?v=57) center/100% no-repeat!important;image-rendering:pixelated;width:28px;height:28px}
-html.gb .pin.done{background:url(px/pin-done.svg?v=57) center/100% no-repeat!important}
-html.gb .pin.off{background:url(px/pin-off.svg?v=57) center/100% no-repeat!important;opacity:1;filter:none}
+html.gb .pin{border:0!important;background:url(px/pin.svg?v=58) center/100% no-repeat!important;image-rendering:pixelated;width:28px;height:28px}
+html.gb .pin.done{background:url(px/pin-done.svg?v=58) center/100% no-repeat!important}
+html.gb .pin.off{background:url(px/pin-off.svg?v=58) center/100% no-repeat!important;opacity:1;filter:none}
 html.gb .leaflet-control-zoom{border:0!important}
 html.gb .leaflet-control-zoom a{background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important;font-family:"DotGothic16",monospace}
 html.gb .leaflet-control-zoom a+a{border-top:0!important}
@@ -160,7 +160,7 @@ html.gb .legend button[data-route="d1"] i{background:var(--gb3)!important}
 html.gb .legend button[data-route="d2"] i{background:repeating-linear-gradient(90deg,var(--gb2) 0 4px,transparent 4px 7px)!important}
 
 /* ===== 選択中は黒く反転させず、▶ カーソルで指す（初代のメニューと同じ） ===== */
-html.gb{--cur:url(px/cursor.svg?v=57)}
+html.gb{--cur:url(px/cursor.svg?v=58)}
 html.gb .tabs .indicator,html.gb .filter .indicator{display:none!important}
 html.gb .tabs button,html.gb .tabs button.on,html.gb .filter button,html.gb .filter button.on{color:var(--gb3)!important;background:none!important}
 html.gb .tabs button.on::before,html.gb .filter button.on::before,html.gb .legend button:not(.off)::before,
@@ -171,7 +171,7 @@ html.gb .tabs button.on::before{left:2px;width:7px;height:13px;margin-top:-7px}
 html.gb .tabs button{position:relative}
 html.gb .filter button{position:relative}
 html.gb .btn{position:relative}
-html.gb .btn.ok,html.gb .btn:active,html.gb .pop-off.on{border-image:url(px/btn.svg?v=57) 3 fill / 6px stretch!important;color:var(--gb3)!important}
+html.gb .btn.ok,html.gb .btn:active,html.gb .pop-off.on{border-image:url(px/btn.svg?v=58) 3 fill / 6px stretch!important;color:var(--gb3)!important}
 html.gb .legend button,html.gb .pop-off{position:relative;padding-left:14px}
 html.gb .legend button.off{color:var(--gb2)!important;background:transparent!important}
 html.gb .pop-off .ms,html.gb .off-chip .ms{display:none}
@@ -185,7 +185,7 @@ html.gb .off-chip.on::before{left:2px}
 
 /* 設定：項目ごとではなくカテゴリごとにウィンドウ枠 */
 html.gb .panel>label,html.gb .panel>fieldset.radios,html.gb .panel>.off-set{
-  display:block;border:16px solid transparent!important;border-image:url(px/frame.svg?v=57) 8 fill / 16px stretch!important;
+  display:block;border:16px solid transparent!important;border-image:url(px/frame.svg?v=58) 8 fill / 16px stretch!important;
   padding:4px 6px!important;margin:0 0 12px!important;min-width:0}
 html.gb .radios legend{float:left;width:100%;margin:0 0 4px;font-size:13px}
 html.gb .radios label{border:0!important;border-image:none!important;background:transparent!important;padding:6px 0 6px 2px!important;margin:0!important;color:var(--gb3)!important}
@@ -213,30 +213,30 @@ html.gb .leaflet-control-zoom a.leaflet-control-zoom-out{background:linear-gradi
 
 /* しょうじょう：4色のしま模様＋ドットの二重枠 */
 html.gb .cert{background:rgba(60,60,48,.75)!important}
-html.gb .cert-frame{filter:none!important;border:16px solid transparent;border-image:url(px/frame.svg?v=57) 8 fill / 16px stretch;padding:6px 4px;
+html.gb .cert-frame{filter:none!important;border:16px solid transparent;border-image:url(px/frame.svg?v=58) 8 fill / 16px stretch;padding:6px 4px;
   background:repeating-linear-gradient(-45deg,var(--gb2) 0 8px,var(--gb3) 8px 12px) padding-box;background-clip:padding-box}
 html.gb .cert-frame{border-image:none;border:4px solid var(--gb3);outline:3px solid var(--gb0);outline-offset:-10px}
 html.gb .cert-label{color:var(--gb0)!important}
 html.gb .cert-paper{background:var(--gb0)!important;color:var(--gb3)!important;border:16px solid transparent!important;outline:0!important;
-  border-image:url(px/frame.svg?v=57) 8 fill / 16px stretch!important;padding:10px 10px 8px!important}
+  border-image:url(px/frame.svg?v=58) 8 fill / 16px stretch!important;padding:10px 10px 8px!important}
 html.gb .cert-title i{background:var(--gb3)!important;border-radius:0!important;width:8px;height:8px}
 
 /* 「ポケモン n/m」ボタンの小さなボール：白を使わずドット絵のボールに */
-html.gb .mini-ball{border:0!important;width:14px;height:14px;background:url(px/pin.svg?v=57) center/100% no-repeat!important;image-rendering:pixelated}
+html.gb .mini-ball{border:0!important;width:14px;height:14px;background:url(px/pin.svg?v=58) center/100% no-repeat!important;image-rendering:pixelated}
 html.gb .mini-ball::after{display:none}
 
 /* 持ち物のチェックボックス：ドットの四角＋チェック */
 html.gb .plan-check .ck input{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin:1px 0 0;border:3px solid var(--gb3);background:var(--gb0);
   display:grid;place-items:center;flex:none;padding:0}
 html.gb .plan-check .ck input:checked::before{content:"";width:14px;height:12px;background:var(--gb3);
-  -webkit-mask:url(px/tick.svg?v=57) center/contain no-repeat;mask:url(px/tick.svg?v=57) center/contain no-repeat}
+  -webkit-mask:url(px/tick.svg?v=58) center/contain no-repeat;mask:url(px/tick.svg?v=58) center/contain no-repeat}
 html.gb .plan-check .ck:has(input:checked) span{color:var(--gb2)!important}
 
 /* 住所・電話・時間のアイコンは文字の縦中央に */
 html.gb .tl-addr{align-items:center;line-height:1.7}
 html.gb .tl-addr .ms{margin-top:0!important;font-size:15px!important;vertical-align:middle;margin-right:4px}
 /* タイムラインの丸はドットで描き、時刻の行の縦中央に */
-html.gb .timeline>li::before{border:0!important;border-radius:0!important;background:url(px/ring.svg?v=57) center/100% no-repeat!important;
+html.gb .timeline>li::before{border:0!important;border-radius:0!important;background:url(px/ring.svg?v=58) center/100% no-repeat!important;
   width:16px;height:16px;left:-23px;top:calc(13px * 1.7 / 2 - 8px);image-rendering:pixelated}
 html.gb .tl-time{font-size:13px;line-height:1.7;display:block}
 /* 閉じるボタンの×を枠のまん中に（iPhoneのボタン既定の余白を消す） */
@@ -257,3 +257,21 @@ html.gb .cert-paper{padding:18px 16px 16px!important}
 html.gb .cert{padding:12px!important}
 html.gb .cert-frame{padding:12px 10px!important;max-width:520px}
 html.gb .cert-paper{padding:16px 10px 14px!important}
+
+/* じぶんの予定をつくる */
+html.gb .mk-card,html.gb .mk-stop,html.gb .mk-ck,html.gb .mk-open,html.gb .mk-qrimg,html.gb .mk-wxday,html.gb .mk-parsed{
+  background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important}
+html.gb .mk-card h3 .ms,html.gb .mk-pick .ms,html.gb .mk-parsed .ms,html.gb .mk-saved,html.gb .mk-err,html.gb .mk-open .ms{color:var(--gb3)!important}
+html.gb .mk-stop.err{background:var(--gb1)!important}
+html.gb .mk-tag,html.gb .mk-steps button.on{background:var(--gb3)!important;color:var(--gb0)!important}
+html.gb .mk-steps button{background:var(--gb1)!important;color:var(--gb3)!important}
+html.gb .mk-steps button.done{background:var(--gb0)!important;border:2px solid var(--gb3)!important}
+html.gb .mk-f input,html.gb .mk-f select,html.gb .mk-f textarea,html.gb .mk-times input,html.gb .mk-memo,html.gb .mk-ckadd input,html.gb .mk-sheet textarea,html.gb .mk-daytitle,html.gb .mk-icon,html.gb .mk-kinds span{
+  background:var(--gb0)!important;color:var(--gb3)!important;border:2px solid var(--gb3)!important}
+html.gb .mk-kinds input:checked+span{background:var(--gb3)!important;color:var(--gb0)!important}
+html.gb .mk-code{background:var(--gb1)!important;color:var(--gb3)!important}
+html.gb .mk-or::before,html.gb .mk-or::after{background:var(--gb3)}
+html.gb .mk-pick{border-bottom:2px dotted var(--gb3)}
+html.gb .legend button[data-route="d3"] i{background:var(--gb3)!important}
+html.gb .legend button[data-route="d4"] i{background:repeating-linear-gradient(90deg,var(--gb2) 0 4px,transparent 4px 7px)!important}
+html.gb .mk-toast{background:var(--gb0)!important;border:3px solid var(--gb3)!important;color:var(--gb3)!important}
