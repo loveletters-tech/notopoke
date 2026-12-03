@@ -51,16 +51,40 @@
 
   // キャプション：写真の枠の下辺にくっつける（左下・右下・下中央）
   // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
+  // キャプションの文字はどの枠でも同じ大きさ。枠に入らないときは「・」で2行にし、それでも入らなければ「ほかN」で省く
+  const CAP = 17;
+  function captionLines(ctx, text, maxW) {
+    const fits = (ls) => ls.every((l) => ctx.measureText(l).width <= maxW);
+    if (fits([text])) return [text];
+    const m = text.match(/^(.*?[｜|])?(.*)$/); const head = m[1] || ""; const names = m[2].split("・");
+    if (names.length > 1) {
+      for (let k = Math.ceil(names.length / 2); k < names.length; k++) {
+        const ls = [head + names.slice(0, k).join("・") + "・", names.slice(k).join("・")];
+        if (fits(ls)) return ls;
+      }
+      for (let k = names.length - 1; k >= 1; k--) {
+        const one = `${head}${names.slice(0, k).join("・")} ほか${names.length - k}`;
+        if (fits([one])) return [one];
+        const two = [head + names.slice(0, Math.ceil(k / 2)).join("・") + "・", `${names.slice(Math.ceil(k / 2), k).join("・")} ほか${names.length - k}`];
+        if (k > 1 && fits(two)) return two;
+      }
+    }
+    let t = text; while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return [t + "…"];
+  }
+  // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
   function caption(ctx, th, text, c, align, noPhoto) {
-    const size = Math.round(Math.min(22, Math.max(15, c.w / 24)));
-    const iconW = noPhoto ? size * 1.45 : 0;
-    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, c.w - 40 - iconW);
-    const w = Math.ceil(ctx.measureText(text).width + s * 1.1 + iconW), h = Math.ceil(s * 1.9);
+    const s = CAP; const pad = s * 0.55; const iconW = noPhoto ? s * 1.45 : 0;
+    ctx.font = `700 ${s}px ${th.sans}`;
+    const lines = captionLines(ctx, text, c.w - pad * 2 - iconW - 4);
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const lh = s * 1.4; const w = Math.ceil(Math.min(c.w, tw + pad * 2 + iconW)), h = Math.ceil(lh * lines.length + s * 0.6);
     const x = align === "left" ? c.x : align === "right" ? c.x + c.w - w : c.x + (c.w - w) / 2, y = c.y + c.h - h;
     ctx.fillStyle = th.tagBg; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.strokeRect(x, y, w, h);
-    if (noPhoto) cameraOff(ctx, th, x + s * 0.55, y + h / 2, s);
-    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + s * 0.55 + iconW, y + h / 2 + 1);
+    if (noPhoto) cameraOff(ctx, th, x + pad, y + s * 0.3 + lh / 2, s);
+    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = `700 ${s}px ${th.sans}`;
+    lines.forEach((l, i) => ctx.fillText(l, x + pad + iconW, y + s * 0.3 + lh * (i + 0.5) + 1));
   }
   // カメラに斜線のアイコン（線画）
   function cameraOff(ctx, th, x, cy, s) {
@@ -242,10 +266,11 @@
     return "#cccccc";
   }
   // n 色をかぶりなく作る。0番目は主役のポケモンの色そのまま、あとは同じ明るさの淡い色
-  function palette(th, colors, n = 12) {
-    if (th.pixel) return Array.from({ length: n }, (_, i) => GBC[[0, 1, 3][i % 3]]);
-    const h0 = hexToOklch(colors[0] || "#ffd84d")[2];
-    return Array.from({ length: n }, (_, i) => (i === 0 ? (colors[0] || "#ffd84d") : oklchToHex(0.9, 0.065, h0 + i * GOLDEN)));
+  // seed が 0 以外（「色を変える」）のときは、同じルールのまま最初の色相をランダムにずらす（文字の面も同じ明るさの濃いめの色に）
+  function palette(th, colors, n = 12, seed = 0) {
+    if (th.pixel) return Array.from({ length: n }, (_, i) => GBC[[0, 1, 3][(i + seed) % 3]]);
+    const h0 = hexToOklch(colors[0] || "#ffd84d")[2] + (seed ? (seed * GOLDEN * 0.37 + seed * 53) % 360 : 0);
+    return Array.from({ length: n }, (_, i) => (i === 0 ? (seed ? oklchToHex(0.85, 0.11, h0) : (colors[0] || "#ffd84d")) : oklchToHex(0.9, 0.065, h0 + i * GOLDEN)));
   }
   // 見える色面（文字の面・色の帯・楕円や絵のまわり）にだけ、順番に別の色を配る。四角い写真で隠れる面には配らない
   function paint(cells, P) {
@@ -262,7 +287,7 @@
   // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}] }
   function spot(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
-    const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || []);
+    const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || [], 12, o.colorSeed || 0);
     const items = o.items.slice(0, MAX_ITEMS[ri]);
     const cells = RECIPES[ri](Math.max(1, items.length), C);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
@@ -278,7 +303,7 @@
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
-    const C = palette(th, o.colors || [], o.spots.length + 3);
+    const C = palette(th, o.colors || [], o.spots.length + 3, o.colorSeed || 0);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
     const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
     const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];

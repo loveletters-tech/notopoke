@@ -385,8 +385,8 @@
       }).join("")}
       </div>
       ${photoSlotHTML(s, false)}
-      ${collageReady(s) ? `<button class="btn" style="display:block;width:100%;margin-top:8px" data-collage="${s.id}"><span class="ms">auto_awesome_mosaic</span>写真を1枚にまとめる</button>` : ""}
-      ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
+      ${collageReady(s) ? `<button class="btn" style="display:flex;width:100%;margin-top:8px" data-collage="${s.id}"><span class="ms">auto_awesome_mosaic</span>写真を1枚にまとめる</button>` : ""}
+      ${s.lat || s.query ? `<a class="btn" style="display:flex;width:100%;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
     $("#sheetContent").scrollTop = 0;
@@ -990,7 +990,7 @@
     return { groups, first, free: photoURL[psKey("p:" + s.id)], digital: photoURL[psKey("d:" + s.id)] };
   }
   const objImg = (u) => NotoCollage.loadImg(u, false);
-  async function spotCollage(s, shift) {
+  async function spotCollage(s, shift, colorSeed) {
     const { groups, first, free, digital } = spotParts(s);
     const photos = [], subs = [];
     if (free) photos.push({ img: await objImg(free), tag: "フォトスポット" });
@@ -1010,9 +1010,9 @@
     const colors = uniq([...groups.flatMap((g) => g.mons), ...s.finds.map((f) => byId[f.p])].map((m) => m.color).filter(Boolean));
     const i = SPOTS.indexOf(s);
     return NotoCollage.spot({ theme: state.theme === "gb" ? "gb" : "paper", recipe: i + shift, title: plainName(s),
-      label: `NOTO POKEDEX  No.${String(i + 1).padStart(2, "0")}`, credits, colors, items });
+      label: `NOTO POKEDEX  No.${String(i + 1).padStart(2, "0")}`, credits, colors, items, colorSeed });
   }
-  async function tripCollage(shift) {
+  async function tripCollage(shift, colorSeed) {
     const spots = []; let futa = 0, zo = 0;
     for (const s of SPOTS) {
       const { groups, free, digital } = spotParts(s);
@@ -1031,7 +1031,7 @@
     const main = activeMain(); const got = main.filter((p) => isFound(p.id)).length;
     const pal = ["#ffd84d", "#ff8a6a", "#7fb3e6", "#9fd48a"];
     return NotoCollage.trip({ theme: state.theme === "gb" ? "gb" : "paper", title: "能登ポケモン旅", label: `NOTO POKEDEX  ${range}`,
-      colors: [pal[shift % pal.length]], spots,
+      colors: [pal[shift % pal.length]], spots, colorSeed,
       credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・オブジェ ${zo}・写真 ${allPhotos().length}`]] });
   }
   const COLLAGE_FONTS = ['700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];
@@ -1044,7 +1044,7 @@
     $("#collage").hidden = false;
     try {
       await fontsReady();
-      const c = job.kind === "trip" ? await tripCollage(job.shift) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift);
+      const c = job.kind === "trip" ? await tripCollage(job.shift, job.colorSeed || 0) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift, job.colorSeed || 0);
       if (!c) { $("#collageMsg").textContent = "まだ見つけたポケモンも写真もありません"; return; }
       job.canvas = c; await renderCollageOut(job);
     } catch (e) { $("#collageMsg").textContent = "うまく作れませんでした"; }
@@ -1052,7 +1052,7 @@
   // ふつう（3:4）か、インスタのストーリー用（9:16、上下を色で埋める）で書き出す
   async function renderCollageOut(job) {
     const img = $("#collageImg"); const c0 = job.canvas;
-    $("#collageStoryLabel").textContent = collageStory ? "ふつうの形にする" : "ストーリー用（9:16）にする";
+    $("#collageStoryLabel").textContent = collageStory ? "ふつうの形" : "ストーリー用";
     $("#collageShare").disabled = true;
     try {
       const c = collageStory ? NotoCollage.story(c0, c0.bandColor, state.theme === "gb" ? "gb" : "paper") : c0;
@@ -1065,6 +1065,8 @@
   document.addEventListener("click", (e) => { const t = e.target.closest("[data-collage]"); if (t) showCollage({ kind: "spot", sid: t.dataset.collage, shift: 0 }); });
   $("#tripCollageBtn").onclick = () => showCollage({ kind: "trip", shift: 0 });
   $("#collageNext").onclick = () => collageJob && showCollage({ ...collageJob, shift: collageJob.shift + 1, canvas: null });
+  // 背景の色だけを変える（レイアウトと写真はそのまま。配色ルールは同じ）
+  $("#collageColor").onclick = () => collageJob && showCollage({ ...collageJob, colorSeed: 1 + Math.floor(Math.random() * 997), canvas: null });
   $("#collageStory").onclick = () => { collageStory = !collageStory; if (collageJob && collageJob.canvas) renderCollageOut(collageJob); };
   $("#collageClose").onclick = () => { $("#collage").hidden = true; collageJob = null; };
   $("#collageShare").onclick = async () => {

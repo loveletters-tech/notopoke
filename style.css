@@ -485,9 +485,11 @@ p.photo-free{display:flex;gap:6px;align-items:flex-start;padding:6px 10px}
 .collage[hidden]{display:none}
 .collage-inner{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px}
 .collage-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.collage-view img{max-width:100%;max-height:calc(100vh - 280px);object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.collage-view img{max-width:100%;max-height:calc(100vh - 200px);object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .collage-view img:not([src]){display:none}
 .collage-view .hint{color:#fff;text-align:center}
 .collage-acts{display:flex;flex-direction:column;gap:8px}
-.collage-acts .btn{width:100%;margin:0;white-space:nowrap}
+.collage-row{display:flex;gap:8px}
+.collage-acts .btn{flex:1;min-width:0;margin:0;white-space:nowrap;justify-content:center}
+.collage-acts .btn.small{font-size:13px;padding-left:6px;padding-right:6px;gap:4px}
 .collage-acts .btn[hidden]{display:none}
