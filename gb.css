@@ -21,9 +21,9 @@ html.gb .lens span{background:var(--gb2);animation:none;border:3px solid var(--g
 html.gb .lights i{border:2px solid var(--gb3)}
 html.gb .lights .r{background:var(--gb3)} html.gb .lights .y{background:var(--gb2)} html.gb .lights .g{background:var(--gb1)}
 html.gb .progress-card,html.gb main,html.gb .card,html.gb .spot-card,html.gb .spot-row,html.gb .tl-card,html.gb .plan-ov,
-html.gb .tip,html.gb .info,html.gb .ck,html.gb .sheet-body,html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .photo-spot,html.gb .shop-box{
+html.gb .tip,html.gb .info,html.gb .ck,html.gb .sheet-body,html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .photo-spot,html.gb .photo-free,html.gb .shop-box{
   background:var(--gb0)!important;color:var(--gb3)!important;border:3px solid var(--gb3)!important;outline:2px solid var(--gb0);outline-offset:-7px}
-html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .photo-spot,html.gb .shop-box{border-width:2px!important;outline:0}
+html.gb .wx,html.gb .stamp-line,html.gb .off-note,html.gb .photo-spot,html.gb .photo-free,html.gb .shop-box{border-width:2px!important;outline:0}
 html.gb .stamp-line b,html.gb .stamp-line{color:var(--gb3)!important}
 html.gb .progress-card{color:var(--gb3)}
 html.gb .bar{background:var(--gb1);border:2px solid var(--gb3);height:12px}
