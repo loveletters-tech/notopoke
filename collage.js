@@ -50,14 +50,30 @@
   const ellipse = (ctx, x, y, w, h) => { ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); };
 
   // キャプション：写真の枠の下辺にくっつける（左下・右下・下中央）
-  function caption(ctx, th, text, c, align) {
+  // noPhoto のときは先頭にカメラオフのアイコン（写真がなくポケモンの絵で代わりにしている印）
+  function caption(ctx, th, text, c, align, noPhoto) {
     const size = Math.round(Math.min(22, Math.max(15, c.w / 24)));
-    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, c.w - 40);
-    const w = Math.ceil(ctx.measureText(text).width + s * 1.1), h = Math.ceil(s * 1.9);
+    const iconW = noPhoto ? size * 1.45 : 0;
+    const s = fitFont(ctx, text, (z) => `700 ${z}px ${th.sans}`, size, c.w - 40 - iconW);
+    const w = Math.ceil(ctx.measureText(text).width + s * 1.1 + iconW), h = Math.ceil(s * 1.9);
     const x = align === "left" ? c.x : align === "right" ? c.x + c.w - w : c.x + (c.w - w) / 2, y = c.y + c.h - h;
     ctx.fillStyle = th.tagBg; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + s * 0.55, y + h / 2 + 1);
+    if (noPhoto) cameraOff(ctx, th, x + s * 0.55, y + h / 2, s);
+    ctx.fillStyle = th.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + s * 0.55 + iconW, y + h / 2 + 1);
+  }
+  // カメラに斜線のアイコン（線画）
+  function cameraOff(ctx, th, x, cy, s) {
+    const w = s * 1.1, h = s * 0.78, y = cy - h / 2 + s * 0.06;
+    ctx.save(); ctx.strokeStyle = th.ink; ctx.fillStyle = th.ink; ctx.lineWidth = Math.max(1.5, s * 0.1); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x + w * 0.32, y); ctx.lineTo(x + w * 0.4, y - h * 0.18); ctx.lineTo(x + w * 0.6, y - h * 0.18); ctx.lineTo(x + w * 0.68, y);
+    ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, h * 0.28, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = th.tagBg; ctx.lineWidth = Math.max(1.5, s * 0.1) * 3;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.05, y - h * 0.35); ctx.lineTo(x + w + s * 0.05, y + h * 1.12); ctx.stroke();
+    ctx.strokeStyle = th.ink; ctx.lineWidth = Math.max(1.5, s * 0.1);
+    ctx.beginPath(); ctx.moveTo(x - s * 0.05, y - h * 0.35); ctx.lineTo(x + w + s * 0.05, y + h * 1.12); ctx.stroke();
+    ctx.restore();
   }
   // 写真がないときのポケモン：公式の絵（読めたとき）か、モンスターボールの線画＋名前
   function monArt(ctx, th, mon, x, y, w, h) {
@@ -92,17 +108,17 @@
     const { x, y, w, h } = c;
     ctx.fillStyle = c.bg || th.paper; ctx.fillRect(x, y, w, h);
     if (c.role === "item") {
-      const it = c.item; const inset = c.oval ? Math.min(w, h) * 0.03 : 0;
-      const ox = x + inset, oy = y + inset, ow = w - inset * 2, oh = h - inset * 2;
+      // 楕円は枠の上下左右にぴったり接する。写真がないポケモンは、いつも白い楕円の中に置く
+      const it = c.item; const oval = c.oval || !it.img;
       ctx.save();
-      if (c.oval) { ellipse(ctx, ox, oy, ow, oh); ctx.clip(); }
+      if (oval) { ellipse(ctx, x, y, w, h); ctx.clip(); }
       else { ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); }
-      if (it.img) cover(ctx, it.img, ox, oy, ow, oh);
-      else { ctx.fillStyle = it.bg || (c.oval ? "#ffffff66" : c.bg); ctx.fillRect(ox, oy, ow, oh); monArt(ctx, th, it.mon, ox, oy, ow, oh); }
+      if (it.img) cover(ctx, it.img, x, y, w, h);
+      else { ctx.fillStyle = th.pixel ? GBC[2] : "#ffffff"; ctx.fillRect(x, y, w, h); monArt(ctx, th, it.mon, x, y, w, h); }
       ctx.restore();
       if (th.pixel) gbify(ctx, x, y, w, h);
-      if (c.oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ellipse(ctx, ox, oy, ow, oh); ctx.stroke(); }
-      if (it.tag) caption(ctx, th, it.tag, c, c.align || ["left", "right", "center"][(c.i || 0) % 3]);
+      if (oval) { ctx.strokeStyle = th.ink; ctx.lineWidth = th.line; ellipse(ctx, x, y, w, h); ctx.stroke(); }
+      if (it.tag) caption(ctx, th, it.tag, c, c.align || ["left", "right", "center"][(c.i || 0) % 3], !it.img);
     }
     if (c.role === "title") drawTitle(ctx, th, c);
   }
@@ -114,12 +130,12 @@
     const ls = Math.round(Math.min(20, Math.max(14, w / 26)));
     // スポット名が小さくなりすぎないよう、せまいときは下の文字から小さくする
     const cs = Math.round(Math.max(13, Math.min(24, Math.max(15, w / 22), (hMax - ls * 2.2 - 40 * 1.3 - 10) / (lines.length * 1.55 || 1))));
-    const titleRoom = Math.max(40 * 1.3, hMax - ls * 2.2 - lines.length * cs * 1.55 - 10);
+    const titleRoom = Math.max(40 * 1.3, hMax - ls * 2.2 - lines.length * cs * 1.55 - 24);
     let best = null;
     for (const tl of titleSplits(o.title)) {
       if (tl.length > 2) continue;
       ctx.font = `700 100px ${th.sans}`;
-      const longest = Math.max(...tl.map((l) => ctx.measureText(l).width / 100));
+      const longest = Math.max(...tl.map((l) => (ctx.measureText(l).width + l.length * 10) / 100)); // 字間 0.1em ぶん
       const size = Math.min(64, w / longest, titleRoom / (tl.length * 1.3));
       const score = size - (tl.length - 1) * 4;
       if (!best || score > best.score) best = { tl, size, score };
@@ -129,9 +145,10 @@
     ctx.fillText(o.label, x, y); try { ctx.letterSpacing = "0px"; } catch {}
     y += ls * 2.2;
     const size = Math.floor(best.size);
-    ctx.font = `700 ${size}px ${th.sans}`;
+    ctx.font = `700 ${size}px ${th.sans}`; try { ctx.letterSpacing = "0.1em"; } catch {}
     best.tl.forEach((l) => { ctx.fillText(l, x, y); y += size * 1.3; });
-    y += 10;
+    try { ctx.letterSpacing = "0px"; } catch {}
+    y += Math.max(18, size * 0.45);
     for (const [k, v] of lines) {
       const kf = (z) => `400 ${z}px ${th.sans}`, vf = (z) => `500 ${z}px ${th.sans}`;
       ctx.font = kf(cs); const kw = k ? ctx.measureText(k + "　").width : 0;
@@ -199,11 +216,46 @@
   ];
   const MAX_ITEMS = [6, 6, 5, 5];
 
-  function palette(th, colors) {
-    if (th.pixel) return GBC;
-    const a = colors[0] || "#ffd84d"; let b = colors.find((x) => x && x !== a);
-    if (!b) b = lum(a) > 0.72 ? "#ffd9d5" : "#ffe9a8";
-    return [a, b, mix(a, "#ffffff", 0.7)]; // 主役・相方・楕円の中の明るい色
+  // ---------- 配色 ----------
+  // ルール：OKLCH（Björn Ottosson の Oklab を円筒座標にしたもの。CSS Color 4 の oklch()）で、明るさ L と鮮やかさ C をそろえ、
+  // 色相だけを「黄金角」137.5° ずつ回す。明るさがそろうので並べてもうるさくならず、黄金角は何色増えても前の色と離れた色相になる。
+  // 最初の色相は、そのスポットの主役のポケモンの色からとる。
+  const GOLDEN = 137.50776;
+  const toLin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const toSrgb = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  function hexToOklch(h) {
+    const [r, g, b] = hex(h).map((v) => toLin(v / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  function oklchToHex(L, C, H) {
+    // 色域からはみ出すときは鮮やかさを少しずつ下げる
+    for (let c = C; c >= 0; c -= 0.005) {
+      const a = c * Math.cos(H * Math.PI / 180), b = c * Math.sin(H * Math.PI / 180);
+      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(toSrgb);
+      if (rgb.every((v) => v >= -0.001 && v <= 1.001)) return "#" + rgb.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
+    }
+    return "#cccccc";
+  }
+  // n 色をかぶりなく作る。0番目は主役のポケモンの色そのまま、あとは同じ明るさの淡い色
+  function palette(th, colors, n = 12) {
+    if (th.pixel) return Array.from({ length: n }, (_, i) => GBC[[0, 1, 3][i % 3]]);
+    const h0 = hexToOklch(colors[0] || "#ffd84d")[2];
+    return Array.from({ length: n }, (_, i) => (i === 0 ? (colors[0] || "#ffd84d") : oklchToHex(0.9, 0.065, h0 + i * GOLDEN)));
+  }
+  // 見える色面（文字の面・色の帯・楕円や絵のまわり）にだけ、順番に別の色を配る。四角い写真で隠れる面には配らない
+  function paint(cells, P) {
+    let k = 1; let strip = null;
+    for (const c of cells) {
+      if (c.role === "title") c.bg = P[0];
+      else if (c.role === "color") c.bg = strip || (strip = P[k++]);
+      else if (c.role === "item" && (c.oval || !(c.item && c.item.img))) c.bg = P[k++];
+    }
+    return P[k]; // まだ使っていない次の色（ストーリーの帯に使う）
   }
   const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
 
@@ -217,15 +269,16 @@
     for (const cell of cells) {
       if (cell.role === "item") cell.item = items[cell.i] || { mon: { name: "" } };
       if (cell.role === "title") cell.page = o;
-      drawCell(ctx, th, cell);
     }
+    c.bandColor = paint(cells, C);
+    cells.forEach((cell) => drawCell(ctx, th, cell));
     strokeGrid(ctx, th, cells);
-    c.mainColor = C[0]; return c;
+    return c;
   }
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
-    const C = palette(th, o.colors || []);
+    const C = palette(th, o.colors || [], o.spots.length + 3);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
     const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
     const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];
@@ -233,9 +286,10 @@
       const s = o.spots[i]; const col = th.pixel ? GBC[i % 3] : s.color;
       cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? col : (i % 2 ? mix(col, "#ffffff", 0.55) : col) });
     });
+    c.bandColor = paint(cells, C);
     cells.forEach((cell) => drawCell(ctx, th, cell));
     strokeGrid(ctx, th, cells);
-    c.mainColor = C[0]; return c;
+    return c;
   }
   // インスタのストーリー用（9:16）：今の1枚を真ん中に置き、上下を色で埋める
   function story(src, color, theme) {
