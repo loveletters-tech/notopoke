@@ -805,7 +805,7 @@
     $("#offMons").innerHTML = offMons.length ? offMons.map((p) => `<button class="off-chip" data-off="mon" data-id="${p.id}">
       <span class="ms sm">radio_button_unchecked</span>${isFound(p.id) ? esc(p.name) : "？？？"}</button>`).join("") : `<span class="hint">なし（ポケモンの画面から対象外にできます）</span>`;
   }
-  function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
+  function refreshAll() { refreshSaveAll(); renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-psadd],[data-psdel],[data-pssave],[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto],[data-route]");
@@ -909,6 +909,61 @@
   radios("theme", () => state.theme || "", (v) => { state.theme = v; save(); applyTheme(); refreshAll(); });
   applyTheme();
   radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
+  // ---------- 写真をまとめて保存（共有シート → 無理ならZIP。サーバーは使わない）----------
+  function allPhotos() {
+    const out = [];
+    const safe = (t) => String(t).replace(/[\\/:*?"<>|\s]+/g, "_");
+    SPOTS.forEach((s, i) => {
+      const n = String(i + 1).padStart(2, "0");
+      for (const fs of spotGroups(s)) {
+        const u = groupPhoto(s.id, fs.map(tok));
+        if (u) out.push({ u, name: `${n}_${safe(s.name)}_${safe(fs.map((f) => byId[f.p].name).join("・"))}` });
+      }
+      const d = photoURL[psKey("d:" + s.id)]; if (d) out.push({ u: d, name: `${n}_${safe(s.name)}_デジタルフォトスポット` });
+      const f = photoURL[psKey("p:" + s.id)]; if (f) out.push({ u: f, name: `${n}_${safe(s.name)}_フォトスポット` });
+    });
+    const seen = {};
+    return out.map((x) => { let nm = x.name; let k = 2; while (seen[nm]) nm = `${x.name}_${k++}`; seen[nm] = 1; return { ...x, name: nm + ".jpg" }; });
+  }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function makeZip(files) { // [{name, data:Uint8Array}] を無圧縮ZIPに
+    const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+    const d = new Date(); const dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff;
+    const dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    for (const f of files) {
+      const nm = enc.encode(f.name); const crc = crc32(f.data); const sz = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+      h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(h.buffer, nm, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+      c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      central.push(c.buffer, nm);
+      off += 30 + nm.length + sz;
+    }
+    const csize = central.reduce((a, b) => a + (b.byteLength || b.length), 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+  }
+  function refreshSaveAll() { const n = allPhotos().length; $("#saveAllLabel").textContent = n ? `写真をまとめて保存（${n}枚）` : "写真をまとめて保存"; }
+  $("#saveAllBtn").onclick = async () => {
+    const list = allPhotos();
+    if (!list.length) return alert("まだ写真がありません");
+    const files = await Promise.all(list.map(async (x) => new File([await fetch(x.u).then((r) => r.blob())], x.name, { type: "image/jpeg" })));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: "能登ポケモン図鑑の写真" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const zip = makeZip(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
+    const url = URL.createObjectURL(zip); const a = document.createElement("a");
+    a.href = url; a.download = `noto-pokedex-photos-${new Date().toISOString().slice(0, 10)}.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
   $("#resetBtn").onclick = () => {
     if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !/^(photospot|freephoto):/.test(k)).forEach(deletePhoto); refreshAll(); }
   };
