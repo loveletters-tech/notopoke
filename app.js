@@ -145,6 +145,39 @@
     if (pids.every((pid) => state.found[fkey(job.sid, pid)])) { refreshAll(); reopen(); }
     else markFound(job.sid, job.pid);
   });
+  // ---------- おもいで写真（図鑑とは別に、スポットごとに何枚でも。端末内 IndexedDB に "album:spot:時刻" で保存）----------
+  const albumKeys = (sid) => Object.keys(photoURL).filter((k) => k.startsWith(`album:${sid}:`)).sort();
+  const albumInput = document.createElement("input");
+  albumInput.type = "file"; albumInput.accept = "image/*"; albumInput.multiple = true; albumInput.hidden = true;
+  document.body.appendChild(albumInput);
+  let albumSid = null;
+  function askAlbum(sid) { albumSid = sid; albumInput.value = ""; albumInput.click(); }
+  albumInput.addEventListener("change", async () => {
+    const files = [...(albumInput.files || [])]; const sid = albumSid; albumSid = null;
+    if (!files.length || !sid) return;
+    let t = Date.now();
+    try { for (const f of files) await savePhoto(`album:${sid}:${t++}`, await shrink(f)); }
+    catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
+    refreshAll(); reopen();
+  });
+  async function exportAlbum(key) {
+    const u = photoURL[key]; if (!u) return;
+    const blob = await fetch(u).then((r) => r.blob());
+    const sid = key.split(":")[1]; const spot = SPOTS.find((x) => x.id === sid);
+    const file = new File([blob], `noto-${sid}-${key.split(":")[2]}.jpg`, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: spot ? spot.name : "" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  const albumHTML = (sid) => {
+    const ks = albumKeys(sid);
+    return `<div class="album"><h3><span class="ms sm">photo_library</span>おもいで写真${ks.length ? `（${ks.length}枚）` : ""}</h3>
+      ${ks.length ? `<div class="album-grid">${ks.map((k) => `<figure><img src="${photoURL[k]}" alt="" data-albumsave="${k}">
+        <button class="proof-del" data-albumdel="${k}" aria-label="写真を削除"><span class="ms">close</span></button></figure>`).join("")}</div>` : ""}
+      <button class="btn small ghost" data-albumadd="${sid}"><span class="ms sm">add_a_photo</span>写真を追加</button>
+      <p class="hint">フォトスポットで撮った写真など、図鑑とは別に このスポットの写真を何枚でも残せます（この端末の中だけに保存）。写真をタップすると端末に保存できます。</p></div>`;
+  };
   const proofHTML = (sid, pid) => {
     const u = groupPhoto(sid, groupPids(sid, pid));
     return u ? `<figure class="proof"><img src="${u}" alt="証拠写真"><button class="proof-del" data-delphoto="${sid}" data-p="${pid}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">photo_camera</span>証拠写真</figcaption></figure>
@@ -341,6 +374,7 @@
           </div></div>`;
       }).join("")}
       </div>
+      ${albumHTML(s.id)}
       ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
@@ -397,6 +431,7 @@
         <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
         ${s.photo ? `<p class="photo-spot"><span class="ms sm">photo_camera</span>デジタルフォトスポットあり</p>` : ""}
+        ${albumKeys(s.id).length ? `<div class="hint"><span class="ms sm">photo_library</span>おもいで写真 ${albumKeys(s.id).length}枚</div>` : ""}
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
@@ -763,7 +798,7 @@
   function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto],[data-route]");
+    const t = e.target.closest("[data-albumadd],[data-albumdel],[data-albumsave],[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto],[data-route]");
     if (!t) return;
     if (t.dataset.flyfind) {
       const no = +t.dataset.flyfind; state.flying[no] = Date.now(); save(); renderDex(); reopen();
@@ -780,6 +815,12 @@
     if (t.dataset.delphoto) {
       if (!confirm("写真だけ削除しますか？（見つけた記録は残ります）")) return;
       return Promise.all(groupPids(t.dataset.delphoto, t.dataset.p).map((x) => deletePhoto(fkey(t.dataset.delphoto, x)))).then(() => { refreshAll(); reopen(); });
+    }
+    if (t.dataset.albumadd) return askAlbum(t.dataset.albumadd);
+    if (t.dataset.albumsave) return exportAlbum(t.dataset.albumsave);
+    if (t.dataset.albumdel) {
+      if (!confirm("この写真を削除しますか？")) return;
+      return deletePhoto(t.dataset.albumdel).then(() => { refreshAll(); reopen(); });
     }
     if (t.dataset.off) return toggleOff(t.dataset.off, t.dataset.id);
     if (t.dataset.save) return exportPhoto(t.dataset.save, t.dataset.p);
@@ -828,7 +869,7 @@
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
   // 初代テーマ用：Materialアイコンをドット絵アイコン（pixelarticons, MIT）に置き換える。CSSは html.gb のときだけ効く
   const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "settings-gear", call: "phone",
-    photo_camera: "camera", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
+    photo_camera: "camera", photo_library: "image-2-plus", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
     delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
     sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
     thunderstorm: "zap", visibility: "eye", visibility_off: "eye-off", add_circle: "plus-box", do_not_disturb_on: "minus-box",
@@ -859,7 +900,7 @@
   applyTheme();
   radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).forEach(deletePhoto); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !k.startsWith("album:")).forEach(deletePhoto); refreshAll(); }
   };
   window.NotoApp = { showData, goHome, openOwn, own: () => OWN, cur: () => CUR, esc, renderPlan, setActive,
     stopLL, dayRouteLink, WX, sunsetOf: null };
