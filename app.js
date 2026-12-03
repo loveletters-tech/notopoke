@@ -372,10 +372,9 @@
       ${spotGroups(s).map((fs) => {
         const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, tok(x))]); const rp = findRepair(s, f);
         const off = fs.every((x) => state.off.mons[x.p]);
-        const sz = fs.length > 2 ? 44 : 52;
-        return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div style="display:flex;gap:4px;flex:none">${fs.map((x) => `<div class="pic" style="width:${sz}px;height:${sz}px;flex:none">${picHTML(byId[x.p], isFound(x.p))}</div>`).join("")}</div>
-          <div style="flex:1;min-width:190px">
+        return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start">
+          <div class="spot-pics" style="display:flex;flex-direction:column;gap:4px;flex:none">${fs.map((x) => `<div class="pic" style="width:52px;height:52px;flex:none">${picHTML(byId[x.p], isFound(x.p))}</div>`).join("")}</div>
+          <div style="flex:1;min-width:0">
             <div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
             <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${fs.length > 1 ? `（${fs.length}体いっしょ）` : ""}${rp ? ` <span class="off-tag repair">修理中</span>` : off ? ` <span class="off-tag off">対象外</span>` : ""}</div>
             ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
