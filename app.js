@@ -324,6 +324,7 @@
       <h2 style="margin:0 0 4px">${esc(s.name)}</h2>
       <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
+      ${s.photo ? `<p class="photo-spot"><span class="ms sm">photo_camera</span>${esc(s.photo)}</p>` : ""}
       <div class="where">
       ${spotGroups(s).map((fs) => {
         const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, x.p)]); const rp = findRepair(s, f);
@@ -395,6 +396,7 @@
           <span class="stamp ${spotAny(s) ? "on" : ""} ${off ? "off" : ""}">${off ? "対象外" : done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
         <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
+        ${s.photo ? `<p class="photo-spot"><span class="ms sm">photo_camera</span>デジタルフォトスポットあり</p>` : ""}
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
