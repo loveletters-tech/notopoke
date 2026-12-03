@@ -343,9 +343,20 @@
   function shuffleOvals(cells, seed) {
     if (!seed) return;
     const r = rng(seed + 101); const items = cells.filter((c) => c.role === "item");
-    // 形は 四角・楕円・5〜12角形 から。写真なしの絵はいつも楕円か多角形の中
-    items.forEach((c) => { c.oval = r() < 0.55; c.sides = r() < 0.5 ? 0 : 5 + Math.floor(r() * 8); });
-    if (items.length > 1 && items.every((c) => c.oval === items[0].oval)) items[Math.floor(r() * items.length)].oval = !items[0].oval;
+    // 形は 四角(-1)・楕円(0)・5〜12角形 の10種。1枚の中でかぶらないように、並べかえた順に1つずつ配る（10枚をこえたら次の一巡）。
+    // 写真なしの絵は四角にしない（いつも楕円か多角形の中）ので、先に四角以外から配る
+    const KINDS = [-1, 0, 5, 6, 7, 8, 9, 10, 11, 12];
+    let pool = [];
+    const take = (ok) => {
+      for (let round = 0; round < 2; round++) {
+        if (!pool.length || (round && !pool.some(ok))) { pool = KINDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } }
+        const k = pool.findIndex(ok); if (k >= 0) return pool.splice(k, 1)[0];
+      }
+      return 0;
+    };
+    const set = (c, k) => { c.oval = k !== -1; c.sides = k > 0 ? k : 0; };
+    items.filter((c) => !c.item.img).forEach((c) => set(c, take((k) => k !== -1)));
+    items.filter((c) => c.item.img).forEach((c) => set(c, take(() => true)));
   }
   // o: { theme, recipe, title, label, credits:[[k,v]], colors:[hex], items:[{img?, mon:{name,img?}, tag}], colorSeed, shuffle }
   function spot(o) {
