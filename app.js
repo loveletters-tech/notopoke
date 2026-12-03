@@ -17,21 +17,24 @@
   // いっしょにいるポケモンは、グループ先頭の kind を共有する
   for (const s of SPOTS) for (const f of s.finds) if (f.g && !f.kind) f.kind = (s.finds.find((y) => y.g === f.g && y.kind) || {}).kind || "";
   const fkey = (spot, p) => `${spot}:${p}`;
+  // 記録のキー用トークン。同じスポットで同じポケモンが別の物（ポケふたと像など）にいるときは k で区別（"pid@k"）
+  const tok = (f) => f.p + (f.k ? "@" + f.k : "");
+  const pidOf = (t) => String(t).split("@")[0];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const isFound = (pid) => SPOTS.some((s) => s.finds.some((f) => f.p === pid && state.found[fkey(s.id, pid)]));
+  const isFound = (pid) => SPOTS.some((s) => s.finds.some((f) => f.p === pid && state.found[fkey(s.id, tok(f))]));
   const firstFound = (pid) => {
     let best = null;
     for (const s of SPOTS) for (const f of s.finds) {
-      const t = f.p === pid && state.found[fkey(s.id, pid)];
+      const t = f.p === pid && state.found[fkey(s.id, tok(f))];
       if (t && (!best || t < best.t)) best = { t, spot: s };
     }
     return best;
   };
   // 同じポケふた・同じ像に一緒にいるポケモン（finds の g が同じ）はまとめて記録する
   const groupPids = (sid, pid) => {
-    const s = SPOTS.find((x) => x.id === sid); const f = s && s.finds.find((y) => y.p === pid);
-    return f && f.g ? s.finds.filter((y) => y.g === f.g).map((y) => y.p) : [pid];
+    const s = SPOTS.find((x) => x.id === sid); const f = s && s.finds.find((y) => tok(y) === pid);
+    return f && f.g ? s.finds.filter((y) => y.g === f.g).map(tok) : [pid];
   };
   const spotGroups = (s) => {
     const out = []; const seen = {};
@@ -56,8 +59,9 @@
   };
   const monOn = (pid) => !monStatus(pid);
   const STATUS_LABEL = { off: "対象外", spot: "対象外", repair: "修理中" };
-  const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, f.p)]);
-  const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, f.p)]);
+  const spotDone = (s) => s.finds.every((f) => state.found[fkey(s.id, tok(f))]);
+  const spotAny = (s) => s.finds.some((f) => state.found[fkey(s.id, tok(f))]);
+  const spotMons = (s) => [...new Set(s.finds.map((f) => f.p))];
 
   // 初代ふうテーマではドット絵（PokeAPI/sprites をGitHubから表示時に読み込むだけ。リポジトリには含めない）
   // 151番まではゲームボーイ版（赤・緑）、649番まではブラック・ホワイト版、それ以降は同じ大きさのドット絵
@@ -145,38 +149,42 @@
     if (pids.every((pid) => state.found[fkey(job.sid, pid)])) { refreshAll(); reopen(); }
     else markFound(job.sid, job.pid);
   });
-  // ---------- フォトスポット写真（デジタルフォトスポットのあるスポットに1枚だけ。端末内 IndexedDB に "photospot:spot" で保存）----------
-  const psKey = (sid) => `photospot:${sid}`;
+  // ---------- フォトスポット写真（スポットごとに1枚。slot は "d:spot"=デジタルフォトスポット / "p:spot"=ふつうのフォトスポット）
+  // 端末内 IndexedDB に "photospot:spot"（デジタル）/ "freephoto:spot"（ふつう）で保存。記録リセットでは消さない ----------
+  const slotSid = (slot) => slot.slice(2);
+  const psKey = (slot) => (slot[0] === "d" ? "photospot:" : "freephoto:") + slotSid(slot);
   const psInput = document.createElement("input");
   psInput.type = "file"; psInput.accept = "image/*"; psInput.hidden = true;
   document.body.appendChild(psInput);
-  let psSid = null;
-  function askPs(sid) { psSid = sid; psInput.value = ""; psInput.click(); }
+  let psSlot = null;
+  function askPs(slot) { psSlot = slot; psInput.value = ""; psInput.click(); }
   psInput.addEventListener("change", async () => {
-    const f = psInput.files && psInput.files[0]; const sid = psSid; psSid = null;
-    if (!f || !sid) return;
-    try { await savePhoto(psKey(sid), await shrink(f)); }
+    const f = psInput.files && psInput.files[0]; const slot = psSlot; psSlot = null;
+    if (!f || !slot) return;
+    try { await savePhoto(psKey(slot), await shrink(f)); }
     catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
     refreshAll(); reopen();
   });
-  async function exportPs(sid) {
-    const u = photoURL[psKey(sid)]; if (!u) return;
+  async function exportPs(slot) {
+    const u = photoURL[psKey(slot)]; if (!u) return;
     const blob = await fetch(u).then((r) => r.blob());
-    const spot = SPOTS.find((x) => x.id === sid);
-    const file = new File([blob], `noto-photospot-${sid}.jpg`, { type: "image/jpeg" });
+    const sid = slotSid(slot); const spot = SPOTS.find((x) => x.id === sid);
+    const file = new File([blob], `noto-${slot[0] === "d" ? "digital" : "photo"}-${sid}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: spot ? spot.name : "" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
     const a = document.createElement("a"); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   }
-  const photoSpotHTML = (s) => {
-    const u = photoURL[psKey(s.id)];
-    return `<div class="photo-spot"><div class="ps-head"><span class="ms sm">photo_camera</span><b>デジタルフォトスポット</b></div>
-      <div>${esc(s.photo)}</div>
-      ${u ? `<figure class="proof"><img src="${u}" alt="フォトスポットの写真"><button class="proof-del" data-psdel="${s.id}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">photo_camera</span>フォトスポット</figcaption></figure>` : ""}
+  const photoSlotHTML = (s, digital) => {
+    const slot = (digital ? "d:" : "p:") + s.id; const u = photoURL[psKey(slot)];
+    const title = digital ? "デジタルフォトスポット" : "フォトスポット";
+    const desc = digital ? s.photo : "ポケふたや像といっしょに撮った、お気に入りの1枚をのせよう。";
+    return `<div class="${digital ? "photo-spot" : "photo-free"}"><div class="ps-head"><span class="ms sm">${digital ? "smartphone" : "photo_camera"}</span><b>${title}</b></div>
+      <div>${esc(desc)}</div>
+      ${u ? `<figure class="proof"><img src="${u}" alt="${title}の写真"><button class="proof-del" data-psdel="${slot}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">${digital ? "smartphone" : "photo_camera"}</span>${title}</figcaption></figure>` : ""}
       <div class="acts" style="margin-top:8px">
-        <button class="btn small ${u ? "ghost" : "ok"}" data-psadd="${s.id}"><span class="ms sm">add_a_photo</span>${u ? "写真を変える" : "撮った写真をのせる"}</button>
-        ${u ? `<button class="btn small ghost" data-pssave="${s.id}"><span class="ms sm">download</span>写真に保存</button>` : ""}
+        <button class="btn small ${u ? "ghost" : "ok"}" data-psadd="${slot}"><span class="ms sm">add_a_photo</span>${u ? "写真を変える" : "撮った写真をのせる"}</button>
+        ${u ? `<button class="btn small ghost" data-pssave="${slot}"><span class="ms sm">download</span>写真に保存</button>` : ""}
       </div></div>`;
   };
   const proofHTML = (sid, pid) => {
@@ -189,8 +197,8 @@
     const pids = groupPids(sid, pid);
     const u = groupPhoto(sid, pids); if (!u) return;
     const blob = await fetch(u).then((r) => r.blob());
-    const spot = SPOTS.find((x) => x.id === sid); const name = pids.map((x) => byId[x].name).join("・");
-    const file = new File([blob], `noto-pokedex-${byId[pid].no}-${sid}.jpg`, { type: "image/jpeg" });
+    const spot = SPOTS.find((x) => x.id === sid); const name = pids.map((x) => byId[pidOf(x)].name).join("・");
+    const file = new File([blob], `noto-pokedex-${byId[pidOf(pid)].no}-${sid}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `${name}（${spot.name}）` }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
@@ -287,7 +295,7 @@
     const seen = main.concat(bonus).filter((p) => isFound(p.id)).length;
     const seenMain = main.filter((p) => isFound(p.id)).length;
     const futa = SPOTS.filter((s) => s.pokefuta && !s.bonus && !spotOff(s));
-    const futaDone = futa.filter(spotAny).length;
+    const futaDone = futa.filter((s) => s.finds.some((f) => /^ポケふた/.test(f.kind || "") && state.found[fkey(s.id, tok(f))])).length;
     $("#seenCount").textContent = seen;
     $("#totalCount").textContent = `${main.length}+${bonus.length}`;
     $("#stampCount").textContent = `${futaDone}/${futa.length}`;
@@ -306,7 +314,7 @@
   // ---------- 詳細シート ----------
   function openPokemon(pid) {
     const p = byId[pid]; const f = isFound(pid); const ff = firstFound(pid); const st = monStatus(pid);
-    const spots = SPOTS.filter((s) => s.finds.some((x) => x.p === pid));
+    const rows = SPOTS.flatMap((s) => s.finds.filter((x) => x.p === pid).map((x) => [s, x]));
     $("#sheetContent").innerHTML = `
       <div class="detail-head">
         <div class="pic">${picHTML(p, f)}</div>
@@ -319,19 +327,19 @@
         </div>
       </div>
       <div class="where"><h3>${f ? "いる ばしょ" : "ヒント：このへんに いるらしい"}</h3>
-      ${spots.map((s) => {
-        const x = s.finds.find((y) => y.p === pid); const t = state.found[fkey(s.id, pid)];
+      ${rows.map(([s, x]) => {
+        const tk = tok(x); const t = state.found[fkey(s.id, tk)];
         const rp = findRepair(s, x);
         return `<div class="spot-row ${t ? "done" : ""} ${spotOff(s) || rp ? "off" : ""}">
           <div class="sn">${esc(s.name)}${rp ? ` <span class="off-tag repair">修理中</span>` : spotOff(s) ? ` <span class="off-tag off">対象外</span>` : ""}</div>
-          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}${x.g ? `（${groupPids(s.id, pid).length}体いっしょ）` : ""}</div>
+          <div class="sk">${esc(s.area)} ・ ${esc(x.kind)}${x.g ? `（${groupPids(s.id, tk).length}体いっしょ）` : ""}</div>
           ${rp ? `<div class="sk">${esc(rp)}</div>` : ""}
           <div class="acts">
-            ${t ? doneButtons(s.id, pid) : rp ? "" : findButtons(s.id, pid, "ここで みつけた！")}
+            ${t ? doneButtons(s.id, tk) : rp ? "" : findButtons(s.id, tk, "ここで みつけた！")}
             ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms sm">near_me</span>Googleマップ</a>` : ""}
           </div>
           ${t ? `<div class="when"><span class="ms sm">check_circle</span>${fmt(t)} に とうろく</div>` : ""}
-          ${t ? proofHTML(s.id, pid) : ""}
+          ${t ? proofHTML(s.id, tk) : ""}
         </div>`;
       }).join("")}</div>
       ${offToggle("mon", pid, !!state.off.mons[pid], "このポケモン")}`;
@@ -359,10 +367,10 @@
       <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
       ${s.shop ? `<div class="shop-box"><div class="ps-head"><span class="ms sm">shopping_bag</span><b>おみやげ</b></div>${s.shop.map((x) => `<div>・${esc(x)}</div>`).join("")}</div>` : ""}
-      ${s.photo ? photoSpotHTML(s) : ""}
+      ${s.photo ? photoSlotHTML(s, true) : ""}
       <div class="where">
       ${spotGroups(s).map((fs) => {
-        const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, x.p)]); const rp = findRepair(s, f);
+        const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, tok(x))]); const rp = findRepair(s, f);
         const off = fs.every((x) => state.off.mons[x.p]);
         const sz = fs.length > 2 ? 44 : 52;
         return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
@@ -371,11 +379,12 @@
             <div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
             <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${fs.length > 1 ? `（${fs.length}体いっしょ）` : ""}${rp ? ` <span class="off-tag repair">修理中</span>` : off ? ` <span class="off-tag off">対象外</span>` : ""}</div>
             ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
-            <div class="acts">${t ? doneButtons(s.id, p.id) : rp ? "" : findButtons(s.id, p.id, "みつけた！")}</div>
-            ${t ? proofHTML(s.id, p.id) : ""}
+            <div class="acts">${t ? doneButtons(s.id, tok(f)) : rp ? "" : findButtons(s.id, tok(f), "みつけた！")}</div>
+            ${t ? proofHTML(s.id, tok(f)) : ""}
           </div></div>`;
       }).join("")}
       </div>
+      ${photoSlotHTML(s, false)}
       ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
@@ -386,7 +395,7 @@
 
   function markFound(sid, pid) {
     const pids = groupPids(sid, pid);
-    const news = pids.filter((x) => !isFound(x)); const wasNew = news.length > 0;
+    const news = [...new Set(pids.map(pidOf))].filter((x) => !isFound(x)); const wasNew = news.length > 0;
     const now = Date.now();
     for (const x of pids) if (!state.found[fkey(sid, x)]) state.found[fkey(sid, x)] = now;
     save();
@@ -429,9 +438,10 @@
       return `<div class="spot-card ${done ? "done" : ""} ${off ? "off" : ""}" data-spot="${s.id}">
         <h3><span>${esc(s.name)}<div class="area">${esc(s.area)}${s.pokefuta ? " ・ ポケふた" : ""}</div></span>
           <span class="stamp ${spotAny(s) ? "on" : ""} ${off ? "off" : ""}">${off ? "対象外" : done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
-        <div class="mons">${s.finds.map((f) => `<div class="pic">${picHTML(byId[f.p], !!state.found[fkey(s.id, f.p)])}</div>`).join("")}</div>
+        <div class="mons">${spotMons(s).map((pid) => `<div class="pic">${picHTML(byId[pid], s.finds.some((f) => f.p === pid && state.found[fkey(s.id, tok(f))]))}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
-        ${s.photo ? `<p class="photo-spot"><span class="ms sm">${photoURL[psKey(s.id)] ? "check_circle" : "photo_camera"}</span>デジタルフォトスポットあり${photoURL[psKey(s.id)] ? "（写真のせた）" : ""}</p>` : ""}
+        ${s.photo ? `<p class="photo-spot"><span class="ms sm">${photoURL[psKey("d:" + s.id)] ? "check_circle" : "smartphone"}</span>デジタルフォトスポットあり${photoURL[psKey("d:" + s.id)] ? "（写真のせた）" : ""}</p>` : ""}
+        ${photoURL[psKey("p:" + s.id)] ? `<p class="photo-free"><span class="ms sm">check_circle</span>フォトスポットの写真のせた</p>` : ""}
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
@@ -469,7 +479,7 @@
   }
   const pinIcon = (s) => L.divIcon({ className: "", html: `<div class="pin ${spotAny(s) ? "done" : ""} ${spotOff(s) ? "off" : ""}"></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
   function popupHTML(s) {
-    const names = s.finds.map((f) => (isFound(f.p) ? byId[f.p].name : "？？？")).join("・");
+    const names = spotMons(s).map((pid) => (isFound(pid) ? byId[pid].name : "？？？")).join("・");
     const off = spotOff(s);
     return `<b>${esc(s.name)}</b>${off ? ` <span class="off-tag off">対象外</span>` : ""}<br><small>${esc(s.area)}</small><br>${esc(names)}<br>
       <button class="pop-off ${off ? "" : "on"}" data-off="spot" data-id="${s.id}"><span class="ms sm">${off ? "radio_button_unchecked" : "check_circle"}</span>${off ? "今回は対象外（タップで対象に）" : "今回の対象（タップで外す）"}</button><br>
@@ -724,7 +734,7 @@
         <ol class="timeline">
           ${day.stops.map((st, i) => {
             const sp = !st.nopoke && st.spot && SPOTS.find((x) => x.id === st.spot);
-            const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, f.p)]).length : 0;
+            const n = sp ? sp.finds.filter((f) => state.found[fkey(sp.id, tok(f))]).length : 0;
             return `<li>
               <div class="tl-time">${esc(st.time)}${st.star ? `<span class="tl-star">${esc(st.star)}</span>` : ""}</div>
               <div class="tl-card">
@@ -795,7 +805,7 @@
     $("#offMons").innerHTML = offMons.length ? offMons.map((p) => `<button class="off-chip" data-off="mon" data-id="${p.id}">
       <span class="ms sm">radio_button_unchecked</span>${isFound(p.id) ? esc(p.name) : "？？？"}</button>`).join("") : `<span class="hint">なし（ポケモンの画面から対象外にできます）</span>`;
   }
-  function refreshAll() { renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
+  function refreshAll() { refreshSaveAll(); renderOffList(); renderProgress(); renderDex(); renderSpots(); renderPlan(); refreshMap(); }
 
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-psadd],[data-psdel],[data-pssave],[data-save],[data-find],[data-findnophoto],[data-rephoto],[data-undo],[data-p].card,[data-fly],[data-flyfind],[data-flyundo],[data-dex],[data-spot],[data-openspot],[data-tab],[data-filter],[data-off],[data-delphoto],[data-route]");
@@ -869,7 +879,7 @@
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
   // 初代テーマ用：Materialアイコンをドット絵アイコン（pixelarticons, MIT）に置き換える。CSSは html.gb のときだけ効く
   const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "settings-gear", call: "phone",
-    photo_camera: "camera", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
+    photo_camera: "camera", smartphone: "phone", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
     delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
     sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
     thunderstorm: "zap", visibility: "eye", visibility_off: "eye-off", add_circle: "plus-box", do_not_disturb_on: "minus-box",
@@ -899,8 +909,63 @@
   radios("theme", () => state.theme || "", (v) => { state.theme = v; save(); applyTheme(); refreshAll(); });
   applyTheme();
   radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
+  // ---------- 写真をまとめて保存（共有シート → 無理ならZIP。サーバーは使わない）----------
+  function allPhotos() {
+    const out = [];
+    const safe = (t) => String(t).replace(/[\\/:*?"<>|\s]+/g, "_");
+    SPOTS.forEach((s, i) => {
+      const n = String(i + 1).padStart(2, "0");
+      for (const fs of spotGroups(s)) {
+        const u = groupPhoto(s.id, fs.map(tok));
+        if (u) out.push({ u, name: `${n}_${safe(s.name)}_${safe(fs.map((f) => byId[f.p].name).join("・"))}` });
+      }
+      const d = photoURL[psKey("d:" + s.id)]; if (d) out.push({ u: d, name: `${n}_${safe(s.name)}_デジタルフォトスポット` });
+      const f = photoURL[psKey("p:" + s.id)]; if (f) out.push({ u: f, name: `${n}_${safe(s.name)}_フォトスポット` });
+    });
+    const seen = {};
+    return out.map((x) => { let nm = x.name; let k = 2; while (seen[nm]) nm = `${x.name}_${k++}`; seen[nm] = 1; return { ...x, name: nm + ".jpg" }; });
+  }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function makeZip(files) { // [{name, data:Uint8Array}] を無圧縮ZIPに
+    const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+    const d = new Date(); const dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff;
+    const dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    for (const f of files) {
+      const nm = enc.encode(f.name); const crc = crc32(f.data); const sz = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+      h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(h.buffer, nm, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+      c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      central.push(c.buffer, nm);
+      off += 30 + nm.length + sz;
+    }
+    const csize = central.reduce((a, b) => a + (b.byteLength || b.length), 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+  }
+  function refreshSaveAll() { const n = allPhotos().length; $("#saveAllLabel").textContent = n ? `写真をまとめて保存（${n}枚）` : "写真をまとめて保存"; }
+  $("#saveAllBtn").onclick = async () => {
+    const list = allPhotos();
+    if (!list.length) return alert("まだ写真がありません");
+    const files = await Promise.all(list.map(async (x) => new File([await fetch(x.u).then((r) => r.blob())], x.name, { type: "image/jpeg" })));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: "能登ポケモン図鑑の写真" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const zip = makeZip(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
+    const url = URL.createObjectURL(zip); const a = document.createElement("a");
+    a.href = url; a.download = `noto-pokedex-photos-${new Date().toISOString().slice(0, 10)}.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !k.startsWith("photospot:")).forEach(deletePhoto); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !/^(photospot|freephoto):/.test(k)).forEach(deletePhoto); refreshAll(); }
   };
   window.NotoApp = { showData, goHome, openOwn, own: () => OWN, cur: () => CUR, esc, renderPlan, setActive,
     stopLL, dayRouteLink, WX, sunsetOf: null };
