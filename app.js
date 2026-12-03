@@ -1031,7 +1031,7 @@
     const main = activeMain(); const got = main.filter((p) => isFound(p.id)).length;
     const pal = ["#ffd84d", "#ff8a6a", "#7fb3e6", "#9fd48a"];
     return NotoCollage.trip({ theme: state.theme === "gb" ? "gb" : "paper", title: "能登ポケモン旅", label: `NOTO POKEDEX  ${range}`,
-      colors: [pal[shift % pal.length]], spots, colorSeed,
+      colors: [pal[0]], spots, colorSeed, layout: shift,
       credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・オブジェ ${zo}・写真 ${allPhotos().length}`]] });
   }
   const COLLAGE_FONTS = ['700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];

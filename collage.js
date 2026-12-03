@@ -146,6 +146,34 @@
     }
     if (c.role === "title") drawTitle(ctx, th, c);
   }
+  // スポット名の字詰め（デザイナーの詰めに近い形）：1文字ずつインクの左右の端を測り、
+  // となりの文字とのインクのすき間が同じになるように置く。「ッ」「ャ」「・」「ー」のまわりが空きすぎない。
+  // すき間は 0.2em（ゆったりめ）。「・」はまわりを少しだけ多めにあけて区切りに見えるように。
+  const KERN_GAP = 0.2, KERN_DOT = 0.2;
+  // ひらがなは字面が小さく形がまるいので、インクだけで詰めると漢字・カタカナより詰まって見える。片側ずつ足して密度をそろえる。
+  // 「く」「し」「ら」のように片側がひらいた字は、ひらいた側をさらに足す（インクの外側にもう空きがあるように見えるため）。
+  const HIRA = /[\u3041-\u309f]/;
+  const OPEN = { R: "くしいりつへレノクイソ", L: "うつりしノ" };
+  function kernSide(ch, side) {
+    if (!ch) return 0;
+    return (HIRA.test(ch) ? 0.05 : 0) + (OPEN[side].includes(ch) ? 0.06 : 0);
+  }
+  function kernLayout(ctx, text, size) {
+    const font = ctx.font; ctx.font = font.replace(/\d+(\.\d+)?px/, `${size}px`);
+    const xs = []; let pen = 0; let prevRight = null;
+    for (const ch of text) {
+      if (ch === " " || ch === "　") { pen += size * (ch === " " ? 0.3 : 0.6); prevRight = null; continue; }
+      const m = ctx.measureText(ch);
+      const left = -m.actualBoundingBoxLeft, right = m.actualBoundingBoxRight; // 描く位置からのインクの左端・右端
+      const prev = xs.length ? xs[xs.length - 1][0] : "";
+      let gap = size * (KERN_GAP + kernSide(prev, "R") + kernSide(ch, "L"));
+      if (ch === "・" || prev === "・") gap += size * KERN_DOT;
+      const dx = prevRight !== null ? prevRight + gap - left : pen - left; // 行頭・空白のあとはペン位置から
+      xs.push([ch, dx]); prevRight = dx + right; pen = prevRight;
+    }
+    ctx.font = font;
+    return { xs, width: pen };
+  }
   // 文字の面：左上から、小さなラベル・スポット名・日付とポケモン（雑誌の本文くらいの控えめな大きさ）
   function drawTitle(ctx, th, c) {
     const o = c.page; const pad = Math.max(32, Math.min(56, c.w * 0.06));
@@ -159,7 +187,7 @@
     for (const tl of titleSplits(o.title)) {
       if (tl.length > 2) continue;
       ctx.font = `700 100px ${th.sans}`;
-      const longest = Math.max(...tl.map((l) => (ctx.measureText(l).width + l.length * 10) / 100)); // 字間 0.1em ぶん
+      const longest = Math.max(...tl.map((l) => kernLayout(ctx, l, 100).width / 100));
       const size = Math.min(64, w / longest, titleRoom / (tl.length * 1.3));
       const score = size - (tl.length - 1) * 4;
       if (!best || score > best.score) best = { tl, size, score };
@@ -169,9 +197,8 @@
     ctx.fillText(o.label, x, y); try { ctx.letterSpacing = "0px"; } catch {}
     y += ls * 2.2;
     const size = Math.floor(best.size);
-    ctx.font = `700 ${size}px ${th.sans}`; try { ctx.letterSpacing = "0.1em"; } catch {}
-    best.tl.forEach((l) => { ctx.fillText(l, x, y); y += size * 1.3; });
-    try { ctx.letterSpacing = "0px"; } catch {}
+    ctx.font = `700 ${size}px ${th.sans}`;
+    best.tl.forEach((l) => { kernLayout(ctx, l, size).xs.forEach(([ch, dx]) => ctx.fillText(ch, x + dx, y)); y += size * 1.3; });
     y += Math.max(18, size * 0.45);
     for (const [k, v] of lines) {
       const kf = (z) => `400 ${z}px ${th.sans}`, vf = (z) => `500 ${z}px ${th.sans}`;
@@ -197,7 +224,7 @@
     // 0: 表紙ふう。上に大きな楕円のタイトル、下に写真
     (n, C) => {
       const th = 0.27 * H; const out = [{ x: 0, y: 0, w: W, h: th, role: "title", bg: C[0] }];
-      const cells = n <= 3 ? row(0, th, W, H - th, n) : grid(0, th, W, H - th, n, n === 4 ? 2 : 3);
+      const cells = n <= 3 ? row(0, th, W, H - th, n) : grid(0, th, W, H - th, n, n === 4 ? 2 : n <= 9 ? 3 : 4);
       cells.forEach((c, i) => out.push({ ...c, role: "item", i, oval: n > 1 && i % 2 === 1, bg: C[i % 2 ? 1 : 2] }));
       return out;
     },
@@ -206,9 +233,9 @@
       const sw = 50, lw = n === 1 ? 520 : 560; const rx = lw + sw * 2, rw = W - rx;
       const out = [{ x: 0, y: 0, w: sw, h: H, role: "color", bg: C[1] }, { x: lw + sw, y: 0, w: sw, h: H, role: "color", bg: C[1] },
         { x: sw, y: 0, w: lw, h: H, role: "item", i: 0 }];
-      let y = 0;
-      if (n >= 2) { out.push({ x: rx, y: 0, w: rw, h: 500, role: "item", i: 1, oval: true, bg: C[2] }); y = 500; }
-      if (n >= 3) { const k = n - 2; const rows = Math.ceil(k / 2); const hh = 280 * rows;
+      let y = 0; const ovH = n > 6 ? 360 : 500; // 枚数が多いときは楕円を小さくして、右の列に全部入れる
+      if (n >= 2) { out.push({ x: rx, y: 0, w: rw, h: ovH, role: "item", i: 1, oval: true, bg: C[2] }); y = ovH; }
+      if (n >= 3) { const k = n - 2; const rows = Math.ceil(k / 2); const hh = Math.min(280 * rows, H - ovH - 330);
         grid(rx, y, rw, hh, k, 2).forEach((c, j) => out.push({ ...c, role: "item", i: 2 + j, bg: C[1] })); y += hh; }
       out.push({ x: rx, y, w: rw, h: H - y, role: "title", bg: C[0], oval: false });
       return out;
@@ -231,14 +258,15 @@
     },
     // 3: 上に大きな楕円の1枚、まんなかに横長のタイトル帯、下に残りを並べる
     (n, C) => {
-      const hh = n === 1 ? 0.72 * H : 0.5 * H; const bandH = n === 1 ? H - hh : 0.24 * H;
+      const many = n > 5; // 下に2段以上並ぶときは上の1枚と帯を少し低く
+      const hh = n === 1 ? 0.72 * H : many ? 0.4 * H : 0.5 * H; const bandH = n === 1 ? H - hh : many ? 0.21 * H : 0.24 * H;
       const out = [{ x: 0, y: 0, w: W, h: hh, role: "item", i: 0, oval: true, bg: C[0] },
         { x: 0, y: hh, w: W, h: bandH, role: "title", bg: C[1] }];
-      if (n > 1) row(0, hh + bandH, W, H - hh - bandH, Math.min(n - 1, 4)).forEach((c, j) => out.push({ ...c, role: "item", i: 1 + j, oval: j % 2 === 1, bg: C[j % 2 ? 0 : 2] }));
+      if (n > 1) grid(0, hh + bandH, W, H - hh - bandH, n - 1, 4).forEach((c, j) => out.push({ ...c, role: "item", i: 1 + j, oval: j % 2 === 1, bg: C[j % 2 ? 0 : 2] }));
       return out;
     },
   ];
-  const MAX_ITEMS = [6, 6, 5, 5];
+  const MAX_ITEMS = 16; // 見つけたものは全部入れる（写真なしの絵も）。念のための上限だけ
 
   // ---------- 配色 ----------
   // ルール：OKLCH（Björn Ottosson の Oklab を円筒座標にしたもの。CSS Color 4 の oklch()）で、明るさ L と鮮やかさ C をそろえ、
@@ -288,7 +316,7 @@
   function spot(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const ri = (o.recipe || 0) % RECIPES.length; const C = palette(th, o.colors || [], 12, o.colorSeed || 0);
-    const items = o.items.slice(0, MAX_ITEMS[ri]);
+    const items = o.items.slice(0, MAX_ITEMS);
     const cells = RECIPES[ri](Math.max(1, items.length), C);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
     for (const cell of cells) {
@@ -301,15 +329,28 @@
     return c;
   }
   // 旅ぜんぶ：上に表紙、下にスポットごとの代表1枚。spots: [{ item, color }]
+  // 旅ぜんぶのレイアウト 4種（「レイアウト」で切り替え）。返すのは [文字の面, スポットの枠の配列]
+  const TRIP = [
+    // 0: 上に文字、下にマス目
+    (n) => { const head = 330; const cols = n <= 4 ? 2 : 3; return [{ x: 0, y: 0, w: W, h: head }, grid(0, head, W, H - head, n, cols)]; },
+    // 1: 上にマス目、下に文字
+    (n) => { const head = 300; const cols = n <= 4 ? 2 : 3; return [{ x: 0, y: H - head, w: W, h: head }, grid(0, 0, W, H - head, n, cols)]; },
+    // 2: 最初のスポットを大きく、右に文字、下にマス目
+    (n) => { const top = 560; const bigW = 620; const rest = n - 1; const cols = rest <= 4 ? 2 : rest <= 6 ? 3 : 4;
+      return [{ x: bigW, y: 0, w: W - bigW, h: top }, [{ x: 0, y: 0, w: bigW, h: top }, ...grid(0, top, W, H - top, rest, cols)]]; },
+    // 3: 左に縦長の文字の帯、右にマス目
+    (n) => { const side = 330; const cols = n <= 4 ? 1 : 2; return [{ x: 0, y: 0, w: side, h: H }, grid(side, 0, W - side, H, n, cols)]; },
+  ];
+  // 旅ぜんぶ：スポットごとの代表1枚を並べる。spots: [{ item, color }]
   function trip(o) {
     const th = THEMES[o.theme || "paper"]; const c = mk(); const ctx = c.getContext("2d", { willReadFrequently: th.pixel });
     const C = palette(th, o.colors || [], o.spots.length + 3, o.colorSeed || 0);
     ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
-    const n = o.spots.length; const cols = n <= 4 ? 2 : 3; const head = 330;
-    const cells = [{ x: 0, y: 0, w: W, h: head, role: "title", bg: C[0], page: o }];
-    grid(0, head, W, H - head, n, cols).forEach((g, i) => {
-      const s = o.spots[i]; const col = th.pixel ? GBC[i % 3] : s.color;
-      cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? col : (i % 2 ? mix(col, "#ffffff", 0.55) : col) });
+    const n = o.spots.length; const [head, boxes] = TRIP[(o.layout || 0) % TRIP.length](n);
+    const cells = [{ ...head, role: "title", page: o }];
+    boxes.forEach((g, i) => {
+      const s = o.spots[i];
+      cells.push({ ...g, role: "item", i, item: s.item, oval: i % 2 === 1, bg: th.pixel ? GBC[i % 3] : s.color });
     });
     c.bandColor = paint(cells, C);
     cells.forEach((cell) => drawCell(ctx, th, cell));
