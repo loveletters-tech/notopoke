@@ -149,38 +149,42 @@
     if (pids.every((pid) => state.found[fkey(job.sid, pid)])) { refreshAll(); reopen(); }
     else markFound(job.sid, job.pid);
   });
-  // ---------- フォトスポット写真（デジタルフォトスポットのあるスポットに1枚だけ。端末内 IndexedDB に "photospot:spot" で保存）----------
-  const psKey = (sid) => `photospot:${sid}`;
+  // ---------- フォトスポット写真（スポットごとに1枚。slot は "d:spot"=デジタルフォトスポット / "p:spot"=ふつうのフォトスポット）
+  // 端末内 IndexedDB に "photospot:spot"（デジタル）/ "freephoto:spot"（ふつう）で保存。記録リセットでは消さない ----------
+  const slotSid = (slot) => slot.slice(2);
+  const psKey = (slot) => (slot[0] === "d" ? "photospot:" : "freephoto:") + slotSid(slot);
   const psInput = document.createElement("input");
   psInput.type = "file"; psInput.accept = "image/*"; psInput.hidden = true;
   document.body.appendChild(psInput);
-  let psSid = null;
-  function askPs(sid) { psSid = sid; psInput.value = ""; psInput.click(); }
+  let psSlot = null;
+  function askPs(slot) { psSlot = slot; psInput.value = ""; psInput.click(); }
   psInput.addEventListener("change", async () => {
-    const f = psInput.files && psInput.files[0]; const sid = psSid; psSid = null;
-    if (!f || !sid) return;
-    try { await savePhoto(psKey(sid), await shrink(f)); }
+    const f = psInput.files && psInput.files[0]; const slot = psSlot; psSlot = null;
+    if (!f || !slot) return;
+    try { await savePhoto(psKey(slot), await shrink(f)); }
     catch { alert("写真を保存できませんでした（プライベートブラウズでは保存できないことがあります）"); }
     refreshAll(); reopen();
   });
-  async function exportPs(sid) {
-    const u = photoURL[psKey(sid)]; if (!u) return;
+  async function exportPs(slot) {
+    const u = photoURL[psKey(slot)]; if (!u) return;
     const blob = await fetch(u).then((r) => r.blob());
-    const spot = SPOTS.find((x) => x.id === sid);
-    const file = new File([blob], `noto-photospot-${sid}.jpg`, { type: "image/jpeg" });
+    const sid = slotSid(slot); const spot = SPOTS.find((x) => x.id === sid);
+    const file = new File([blob], `noto-${slot[0] === "d" ? "digital" : "photo"}-${sid}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: spot ? spot.name : "" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
     const a = document.createElement("a"); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   }
-  const photoSpotHTML = (s) => {
-    const u = photoURL[psKey(s.id)];
-    return `<div class="photo-spot"><div class="ps-head"><span class="ms sm">photo_camera</span><b>デジタルフォトスポット</b></div>
-      <div>${esc(s.photo)}</div>
-      ${u ? `<figure class="proof"><img src="${u}" alt="フォトスポットの写真"><button class="proof-del" data-psdel="${s.id}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">photo_camera</span>フォトスポット</figcaption></figure>` : ""}
+  const photoSlotHTML = (s, digital) => {
+    const slot = (digital ? "d:" : "p:") + s.id; const u = photoURL[psKey(slot)];
+    const title = digital ? "デジタルフォトスポット" : "フォトスポット";
+    const desc = digital ? s.photo : "ポケふたや像といっしょに撮った、お気に入りの1枚をのせよう。";
+    return `<div class="${digital ? "photo-spot" : "photo-free"}"><div class="ps-head"><span class="ms sm">${digital ? "smartphone" : "photo_camera"}</span><b>${title}</b></div>
+      <div>${esc(desc)}</div>
+      ${u ? `<figure class="proof"><img src="${u}" alt="${title}の写真"><button class="proof-del" data-psdel="${slot}" aria-label="写真を削除"><span class="ms">close</span></button><figcaption><span class="ms sm">${digital ? "smartphone" : "photo_camera"}</span>${title}</figcaption></figure>` : ""}
       <div class="acts" style="margin-top:8px">
-        <button class="btn small ${u ? "ghost" : "ok"}" data-psadd="${s.id}"><span class="ms sm">add_a_photo</span>${u ? "写真を変える" : "撮った写真をのせる"}</button>
-        ${u ? `<button class="btn small ghost" data-pssave="${s.id}"><span class="ms sm">download</span>写真に保存</button>` : ""}
+        <button class="btn small ${u ? "ghost" : "ok"}" data-psadd="${slot}"><span class="ms sm">add_a_photo</span>${u ? "写真を変える" : "撮った写真をのせる"}</button>
+        ${u ? `<button class="btn small ghost" data-pssave="${slot}"><span class="ms sm">download</span>写真に保存</button>` : ""}
       </div></div>`;
   };
   const proofHTML = (sid, pid) => {
@@ -363,7 +367,7 @@
       <div class="hint">${esc(s.area)}${spotOff(s) ? ` <span class="off-tag off">今回は対象外</span>` : ""}</div>
       <p style="font-size:13px;line-height:1.6">${esc(s.note)}</p>
       ${s.shop ? `<div class="shop-box"><div class="ps-head"><span class="ms sm">shopping_bag</span><b>おみやげ</b></div>${s.shop.map((x) => `<div>・${esc(x)}</div>`).join("")}</div>` : ""}
-      ${s.photo ? photoSpotHTML(s) : ""}
+      ${s.photo ? photoSlotHTML(s, true) : ""}
       <div class="where">
       ${spotGroups(s).map((fs) => {
         const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, tok(x))]); const rp = findRepair(s, f);
@@ -380,6 +384,7 @@
           </div></div>`;
       }).join("")}
       </div>
+      ${photoSlotHTML(s, false)}
       ${s.lat || s.query ? `<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${gmapsLink(s)}"><span class="ms">near_me</span>Googleマップで開く</a>` : ""}
       ${offToggle("spot", s.id, spotOff(s), "このスポット")}`;
     $("#sheet").hidden = false;
@@ -435,7 +440,8 @@
           <span class="stamp ${spotAny(s) ? "on" : ""} ${off ? "off" : ""}">${off ? "対象外" : done ? "コンプ" : spotAny(s) ? "はっけん" : "みはっけん"}</span></h3>
         <div class="mons">${spotMons(s).map((pid) => `<div class="pic">${picHTML(byId[pid], s.finds.some((f) => f.p === pid && state.found[fkey(s.id, tok(f))]))}</div>`).join("")}</div>
         <p>${esc(s.note)}</p>
-        ${s.photo ? `<p class="photo-spot"><span class="ms sm">${photoURL[psKey(s.id)] ? "check_circle" : "photo_camera"}</span>デジタルフォトスポットあり${photoURL[psKey(s.id)] ? "（写真のせた）" : ""}</p>` : ""}
+        ${s.photo ? `<p class="photo-spot"><span class="ms sm">${photoURL[psKey("d:" + s.id)] ? "check_circle" : "smartphone"}</span>デジタルフォトスポットあり${photoURL[psKey("d:" + s.id)] ? "（写真のせた）" : ""}</p>` : ""}
+        ${photoURL[psKey("p:" + s.id)] ? `<p class="photo-free"><span class="ms sm">check_circle</span>フォトスポットの写真のせた</p>` : ""}
         ${s.lat || s.query ? `<a class="btn small ghost" target="_blank" rel="noopener" href="${gmapsLink(s)}" onclick="event.stopPropagation()"><span class="ms sm">near_me</span>Googleマップで開く</a>` : ""}
       </div>`;
     }).join("");
@@ -873,7 +879,7 @@
   ti.oninput = () => { state.trainer = ti.value.trim(); save(); renderProgress(); };
   // 初代テーマ用：Materialアイコンをドット絵アイコン（pixelarticons, MIT）に置き換える。CSSは html.gb のときだけ効く
   const PX = { menu_book: "book-open", map: "map", location_on: "map-pin", event_note: "calendar-text", settings: "settings-gear", call: "phone",
-    photo_camera: "camera", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
+    photo_camera: "camera", smartphone: "phone", add_a_photo: "image-2-plus", close: "close", check_circle: "check", radio_button_unchecked: "circle",
     delete: "trash", download: "download", directions_car: "car", near_me: "send", lock: "lock", lock_open: "unlock", schedule: "clock",
     sunny: "sun", partly_cloudy_day: "cloud-sun", cloud: "cloud", foggy: "cloud", rainy: "cloud", weather_snowy: "snowflake",
     thunderstorm: "zap", visibility: "eye", visibility_off: "eye-off", add_circle: "plus-box", do_not_disturb_on: "minus-box",
@@ -904,7 +910,7 @@
   applyTheme();
   radios("imgMode", () => state.imgMode, (v) => { state.imgMode = v; save(); refreshAll(); });
   $("#resetBtn").onclick = () => {
-    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !k.startsWith("photospot:")).forEach(deletePhoto); refreshAll(); }
+    if (confirm("みつけた記録を ぜんぶ消します。いいですか？")) { state.found = {}; state.flying = {}; delete state.completedAt; save(); Object.keys(photoURL).filter((k) => !/^(photospot|freephoto):/.test(k)).forEach(deletePhoto); refreshAll(); }
   };
   window.NotoApp = { showData, goHome, openOwn, own: () => OWN, cur: () => CUR, esc, renderPlan, setActive,
     stopLL, dayRouteLink, WX, sunsetOf: null };
