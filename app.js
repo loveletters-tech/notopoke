@@ -990,7 +990,7 @@
     return { groups, first, free: photoURL[psKey("p:" + s.id)], digital: photoURL[psKey("d:" + s.id)] };
   }
   const objImg = (u) => NotoCollage.loadImg(u, false);
-  async function spotCollage(s, shift, colorSeed) {
+  async function spotCollage(s, shift, colorSeed, shuffle) {
     const { groups, first, free, digital } = spotParts(s);
     const photos = [], subs = [];
     if (free) photos.push({ img: await objImg(free), tag: "フォトスポット" });
@@ -1010,9 +1010,9 @@
     const colors = uniq([...groups.flatMap((g) => g.mons), ...s.finds.map((f) => byId[f.p])].map((m) => m.color).filter(Boolean));
     const i = SPOTS.indexOf(s);
     return NotoCollage.spot({ theme: state.theme === "gb" ? "gb" : "paper", recipe: i + shift, title: plainName(s),
-      label: `NOTO POKEDEX  No.${String(i + 1).padStart(2, "0")}`, credits, colors, items, colorSeed });
+      label: `NOTO POKEDEX  No.${String(i + 1).padStart(2, "0")}`, credits, colors, items, colorSeed, shuffle });
   }
-  async function tripCollage(shift, colorSeed) {
+  async function tripCollage(shift, colorSeed, shuffle) {
     const spots = []; let futa = 0, zo = 0;
     for (const s of SPOTS) {
       const { groups, free, digital } = spotParts(s);
@@ -1031,7 +1031,7 @@
     const main = activeMain(); const got = main.filter((p) => isFound(p.id)).length;
     const pal = ["#ffd84d", "#ff8a6a", "#7fb3e6", "#9fd48a"];
     return NotoCollage.trip({ theme: state.theme === "gb" ? "gb" : "paper", title: "能登ポケモン旅", label: `NOTO POKEDEX  ${range}`,
-      colors: [pal[0]], spots, colorSeed, layout: shift,
+      colors: [pal[0]], spots, colorSeed, shuffle, layout: shift,
       credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・オブジェ ${zo}・写真 ${allPhotos().length}`]] });
   }
   const COLLAGE_FONTS = ['700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];
@@ -1044,7 +1044,7 @@
     $("#collage").hidden = false;
     try {
       await fontsReady();
-      const c = job.kind === "trip" ? await tripCollage(job.shift, job.colorSeed || 0) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift, job.colorSeed || 0);
+      const c = job.kind === "trip" ? await tripCollage(job.shift, job.colorSeed || 0, job.shuffle || 0) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift, job.colorSeed || 0, job.shuffle || 0);
       if (!c) { $("#collageMsg").textContent = "まだ見つけたポケモンも写真もありません"; return; }
       job.canvas = c; await renderCollageOut(job);
     } catch (e) { $("#collageMsg").textContent = "うまく作れませんでした"; }
@@ -1066,6 +1066,7 @@
   $("#tripCollageBtn").onclick = () => showCollage({ kind: "trip", shift: 0 });
   $("#collageNext").onclick = () => collageJob && showCollage({ ...collageJob, shift: collageJob.shift + 1, canvas: null });
   // 背景の色だけを変える（レイアウトと写真はそのまま。配色ルールは同じ）
+  $("#collageShuffle").onclick = () => collageJob && showCollage({ ...collageJob, shuffle: 1 + Math.floor(Math.random() * 99991), canvas: null });
   $("#collageColor").onclick = () => collageJob && showCollage({ ...collageJob, colorSeed: 1 + Math.floor(Math.random() * 997), canvas: null });
   $("#collageStory").onclick = () => { collageStory = !collageStory; if (collageJob && collageJob.canvas) renderCollageOut(collageJob); };
   $("#collageClose").onclick = () => { $("#collage").hidden = true; collageJob = null; };
