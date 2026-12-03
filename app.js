@@ -995,7 +995,7 @@
     const photos = [], subs = [];
     if (free) photos.push({ img: await objImg(free), tag: "フォトスポット" });
     for (const g of groups) {
-      const tag = `${g.futa ? "ポケふた" : "像"}｜${namesShort(g.mons.map((m) => m.name), 4)}`;
+      const nm = namesShort(g.mons.map((m) => m.name), 4); const tag = g.futa ? `ポケふた｜${nm}` : nm;
       if (g.photo) photos.push({ img: await objImg(g.photo), tag });
       else subs.push({ mon: { name: g.mons[0].name, img: await monImg(g.mons[0]) }, tag });
     }
@@ -1006,7 +1006,7 @@
     const futa = groups.filter((g) => g.futa).flatMap((g) => g.mons.map((m) => m.name));
     const zo = groups.filter((g) => !g.futa).flatMap((g) => g.mons.map((m) => m.name));
     if (futa.length) credits.push(["ポケふた", namesShort(futa)]);
-    if (zo.length) credits.push(["像", namesShort(zo)]);
+    if (zo.length) credits.push(["", namesShort(zo, 4)]);
     const colors = uniq([...groups.flatMap((g) => g.mons), ...s.finds.map((f) => byId[f.p])].map((m) => m.color).filter(Boolean));
     const i = SPOTS.indexOf(s);
     return NotoCollage.spot({ theme: state.theme === "gb" ? "gb" : "paper", recipe: i + shift, title: plainName(s),
@@ -1032,11 +1032,11 @@
     const pal = ["#ffd84d", "#ffd9d5", "#d5e3e0", "#ffe9a8"];
     return NotoCollage.trip({ theme: state.theme === "gb" ? "gb" : "paper", title: "能登ポケモン旅", label: `NOTO POKEDEX  ${range}`,
       colors: [pal[shift % pal.length]], spots,
-      credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・像 ${zo}・写真 ${allPhotos().length}`]] });
+      credits: [["みつけた", `${got} / ${main.length}ひき`], ["", `ポケふた ${futa}・オブジェ ${zo}・写真 ${allPhotos().length}`]] });
   }
-  const COLLAGE_FONTS = ['900 40px "Zen Old Mincho"', '700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];
+  const COLLAGE_FONTS = ['700 20px "Noto Sans JP"', '400 20px "Noto Sans JP"', '20px "DotGothic16"'];
   const fontsReady = () => Promise.race([Promise.all(COLLAGE_FONTS.map((f) => document.fonts.load(f, "能登ポケモン旅の駅あア"))).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-  let collageJob = null; let collageBlob = null;
+  let collageJob = null; let collageBlob = null; let collageStory = false;
   async function showCollage(job) {
     collageJob = job; collageBlob = null;
     const img = $("#collageImg"); img.removeAttribute("src"); $("#collageMsg").textContent = "1枚にまとめています…";
@@ -1046,6 +1046,16 @@
       await fontsReady();
       const c = job.kind === "trip" ? await tripCollage(job.shift) : await spotCollage(SPOTS.find((x) => x.id === job.sid), job.shift);
       if (!c) { $("#collageMsg").textContent = "まだ見つけたポケモンも写真もありません"; return; }
+      job.canvas = c; await renderCollageOut(job);
+    } catch (e) { $("#collageMsg").textContent = "うまく作れませんでした"; }
+  }
+  // ふつう（3:4）か、インスタのストーリー用（9:16、上下を色で埋める）で書き出す
+  async function renderCollageOut(job) {
+    const img = $("#collageImg"); const c0 = job.canvas;
+    $("#collageStoryLabel").textContent = collageStory ? "ふつうの形にする" : "ストーリー用（9:16）にする";
+    $("#collageShare").disabled = true;
+    try {
+      const c = collageStory ? NotoCollage.story(c0, c0.mainColor, state.theme === "gb" ? "gb" : "paper") : c0;
       collageBlob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
       if (collageJob !== job) return;
       if (img.src) URL.revokeObjectURL(img.src);
@@ -1054,11 +1064,12 @@
   }
   document.addEventListener("click", (e) => { const t = e.target.closest("[data-collage]"); if (t) showCollage({ kind: "spot", sid: t.dataset.collage, shift: 0 }); });
   $("#tripCollageBtn").onclick = () => showCollage({ kind: "trip", shift: 0 });
-  $("#collageNext").onclick = () => collageJob && showCollage({ ...collageJob, shift: collageJob.shift + 1 });
+  $("#collageNext").onclick = () => collageJob && showCollage({ ...collageJob, shift: collageJob.shift + 1, canvas: null });
+  $("#collageStory").onclick = () => { collageStory = !collageStory; if (collageJob && collageJob.canvas) renderCollageOut(collageJob); };
   $("#collageClose").onclick = () => { $("#collage").hidden = true; collageJob = null; };
   $("#collageShare").onclick = async () => {
     if (!collageBlob || !collageJob) return;
-    const name = collageJob.kind === "trip" ? "noto-trip.jpg" : `noto-${collageJob.sid}.jpg`;
+    const name = (collageJob.kind === "trip" ? "noto-trip" : `noto-${collageJob.sid}`) + (collageStory ? "-story" : "") + ".jpg";
     const file = new File([collageBlob], name, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: "能登ポケモン旅" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
