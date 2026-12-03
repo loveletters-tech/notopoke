@@ -760,7 +760,7 @@
       <section class="plan-sec plan-check">
         <h2 class="day-head">${esc(ck.title)}</h2>
         ${ck.note ? `<p class="hint">${esc(ck.note)}</p>` : ""}
-        ${ck.items.map((t, i) => `<label class="ck"><input type="checkbox" data-pack="${pk(i)}" ${state.packed[pk(i)] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
+        ${ck.items.map((t, i) => `<label class="ck"><input type="checkbox" data-pack="${esc(pk(i))}" ${state.packed[pk(i)] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
       </section>` : "") +
       (TRIP_TIPS.length ? `
       <section class="tips">
