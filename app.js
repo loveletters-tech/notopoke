@@ -372,14 +372,23 @@
       ${spotGroups(s).map((fs) => {
         const f = fs[0]; const p = byId[f.p]; const t = fs.every((x) => state.found[fkey(s.id, tok(x))]); const rp = findRepair(s, f);
         const off = fs.every((x) => state.off.mons[x.p]);
-        return `<div class="spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start">
-          <div class="spot-pics" style="display:flex;flex-direction:column;gap:4px;flex:none">${fs.map((x) => `<div class="pic" style="width:52px;height:52px;flex:none">${picHTML(byId[x.p], isFound(x.p))}</div>`).join("")}</div>
-          <div style="flex:1;min-width:0">
-            <div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
+        const pics = fs.map((x) => `<div class="pic" style="width:52px;height:52px;flex:none">${picHTML(byId[x.p], isFound(x.p))}</div>`).join("");
+        const head = `<div class="sn">${fs.map((x) => isFound(x.p) ? esc(byId[x.p].name) : "？？？").join("・")}</div>
             <div class="sk" style="margin-bottom:6px">${esc(f.kind)}${fs.length > 1 ? `（${fs.length}体いっしょ）` : ""}${rp ? ` <span class="off-tag repair">修理中</span>` : off ? ` <span class="off-tag off">対象外</span>` : ""}</div>
-            ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}
-            <div class="acts">${t ? doneButtons(s.id, tok(f)) : rp ? "" : findButtons(s.id, tok(f), "みつけた！")}</div>
-            ${t ? proofHTML(s.id, tok(f)) : ""}
+            ${rp ? `<div class="sk" style="margin-bottom:6px">${esc(rp)}</div>` : ""}`;
+        const tail = `<div class="acts">${t ? doneButtons(s.id, tok(f)) : rp ? "" : findButtons(s.id, tok(f), "みつけた！")}</div>
+            ${t ? proofHTML(s.id, tok(f)) : ""}`;
+        const cls = `spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}`;
+        // 複数体: タイトル→サブテキスト→シルエット横並び→ボタンを全幅で縦に積む
+        if (fs.length > 1) return `<div class="${cls}">
+          ${head}
+          <div class="spot-pics" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${pics}</div>
+          ${tail}</div>`;
+        return `<div class="${cls}" style="display:flex;gap:10px;align-items:flex-start">
+          <div class="spot-pics" style="flex:none">${pics}</div>
+          <div style="flex:1;min-width:0">
+            ${head}
+            ${tail}
           </div></div>`;
       }).join("")}
       </div>
