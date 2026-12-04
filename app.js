@@ -379,17 +379,11 @@
         const tail = `<div class="acts">${t ? doneButtons(s.id, tok(f)) : rp ? "" : findButtons(s.id, tok(f), "みつけた！")}</div>
             ${t ? proofHTML(s.id, tok(f)) : ""}`;
         const cls = `spot-row ${t ? "done" : ""} ${rp || off ? "off" : ""}`;
-        // 複数体: タイトル→サブテキスト→シルエット横並び→ボタンを全幅で縦に積む
-        if (fs.length > 1) return `<div class="${cls}">
+        // タイトル→サブテキスト→シルエット横並び→ボタンを全幅で縦に積む（1体でも同じ）
+        return `<div class="${cls}">
           ${head}
           <div class="spot-pics" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${pics}</div>
           ${tail}</div>`;
-        return `<div class="${cls}" style="display:flex;gap:10px;align-items:flex-start">
-          <div class="spot-pics" style="flex:none">${pics}</div>
-          <div style="flex:1;min-width:0">
-            ${head}
-            ${tail}
-          </div></div>`;
       }).join("")}
       </div>
       ${photoSlotHTML(s, false)}
