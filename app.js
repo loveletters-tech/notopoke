@@ -493,13 +493,12 @@
     if (!map) return;
     SPOTS.forEach((s) => markers[s.id] && markers[s.id].setIcon(pinIcon(s)));
   }
-  // ---------- よてい（暗号化・パスワードで復号） ----------
+  // ---------- よてい ----------
   let TRIP = null, TRIP_TIPS = [], TRIP_DATA = {};
   // OWN = パスワードで開いた自分たちのしおり、CUR = いま表示中の予定（{kind:"own"} か {kind:"custom", id}）
   let OWN = null, CUR = null;
   const ACT_KEY = "notoDex.active";
   const setActive = (v) => { try { localStorage.setItem(ACT_KEY, v); } catch {} };
-  const getActive = () => { try { return localStorage.getItem(ACT_KEY); } catch { return null; } };
   const clearRoutes = () => { routeLayers.forEach((l) => l.remove()); routeLayers = []; };
   // 予定を表示する（自分たちのしおり・作った予定のどちらも同じ形のデータ）
   function showData(d, cur, offKey) {
@@ -518,58 +517,19 @@
   }
   const openOwn = () => { if (OWN) { setActive("own"); showData(OWN, { kind: "own" }, OWN.OFF_VER || 1); window.scrollTo(0, 0); } };
   const PASS_KEY = "notoDex.pass";
-  const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-  async function decryptTrip(pass) {
-    if (typeof TRIP_ENC === "undefined" || !crypto.subtle) throw new Error("unsupported");
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(TRIP_ENC.salt), iterations: TRIP_ENC.iter, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(TRIP_ENC.iv) }, key, b64(TRIP_ENC.data));
-    return JSON.parse(new TextDecoder().decode(plain));
-  }
-  async function unlock(pass, remember) {
-    const d = await decryptTrip(pass);
-    OWN = d;
-    if (remember) { try { localStorage.setItem(PASS_KEY, pass); } catch {} }
-    openOwn();
-  }
-  // 起動時：保存したパスワードで自分たちのしおりを用意してから、前回見ていた予定を開く
+  // 起動時：QRや作った予定を見ていたらそれを開く
   async function boot() {
-    let p = null; try { p = localStorage.getItem(PASS_KEY); } catch {}
-    if (p) { try { OWN = await decryptTrip(p); } catch { try { localStorage.removeItem(PASS_KEY); } catch {} } }
+    // 端末に残っている昔のパスワードは消す
+    try { localStorage.removeItem(PASS_KEY); } catch {}
     const PM = window.PlanMaker;
     if (PM && await PM.boot()) return;                     // QRのリンクから開いた・作った予定を見ていた
-    if (OWN && getActive() !== "home") return openOwn();
     renderPlan(); setRouteButtons();
   }
-  function lockAgain() {
-    try { localStorage.removeItem(PASS_KEY); } catch {}
-    OWN = null;
-    if (CUR && CUR.kind === "own") goHome(); else { setRouteButtons(); renderPlan(); }
-  }
+  // 旅行が終わったので、パスワードで開く自分たちのしおりは閉じた（入口なし）。よていタブは「じぶんの予定をつくる」だけ
   function renderLock() {
     const PM = window.PlanMaker;
-    $("#planBody").innerHTML = (OWN ? `
-      <div class="lock">
-        <span class="ms lock-icon">lock_open</span>
-        <h2>自分たちのしおり</h2>
-        <button class="btn" data-plan="own"><span class="ms sm">event_note</span>ひらく</button>
-      </div>` : `
-      <form class="lock" id="lockForm">
-        <span class="ms lock-icon">lock</span>
-        <h2>よていは パスワードで まもられています</h2>
-        <p class="hint">旅行メンバーだけが見られます。一度ひらくと、このスマホでは次から入力なしで見られます。</p>
-        <input id="lockPass" type="password" autocomplete="current-password" placeholder="パスワード" required>
-        <p class="lock-err" id="lockErr" hidden>パスワードがちがうようです</p>
-        <button class="btn" type="submit"><span class="ms sm">lock_open</span>ひらく</button>
-      </form>`) + (PM ? PM.homeHTML() : "");
+    $("#planBody").innerHTML = PM ? PM.homeHTML() : "";
     if (PM) PM.bindHome();
-    if (!$("#lockForm")) return;
-    $("#lockForm").onsubmit = async (e) => {
-      e.preventDefault();
-      try { await unlock($("#lockPass").value, true); }
-      catch { $("#lockErr").hidden = false; $("#lockPass").select(); }
-    };
   }
   let routeLayers = [];
   const routeColor = (day) => state.theme === "gb" ? (day.id === "d2" || day.id === "d4" ? "#6c6c54" : "#3c3c30") : day.color;
@@ -621,7 +581,6 @@
       <div class="legend">${TRIP.map((d) => `<button data-route="${d.id}"><span class="ms sm">visibility</span><i style="background:${esc(d.color)}"></i>${esc(shortDate(d))}</button>`).join("")}</div>
       ${TRIP.map((d) => `<a class="btn day-route" style="--day:${esc(d.color)}" target="_blank" rel="noopener" href="${dayRouteLink(d)}"><span class="ms">directions_car</span>${esc(shortDate(d).replace(/（.*/, ""))}のルートをGoogleマップで開く</a>`).join("")}` : "";
     paintLegend();
-    $("#relockBtn").hidden = !OWN;
   }
 
   const stopLL = (st) => {
@@ -875,7 +834,6 @@
     if (pendingCert) { pendingCert = false; $("#sheet").hidden = true; currentSheet = null; setTimeout(showCert, 250); }
   };
   $("#certBtn").onclick = showCert;
-  $("#relockBtn").onclick = () => { lockAgain(); alert("よていにロックをかけました"); };
   $("#certClose").onclick = () => { clearTimeout(typingTimer); $("#cert").hidden = true; };
 
   const ti = $("#trainerInput"); ti.value = state.trainer;
