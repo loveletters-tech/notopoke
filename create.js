@@ -902,11 +902,10 @@ window.PlanMaker = (() => {
     return p;
   }
 
-  // ---------- よていの入口（パスワード入力の下） ----------
+  // ---------- よていの入口 ----------
   function homeHTML() {
     const all = loadPlans(), list = Object.values(all).sort((a, b) => b.at - a.at), draft = loadDraft();
     return `
-      <div class="mk-or">または</div>
       <div class="mk-card">
         <h3><span class="ms">edit_calendar</span>じぶんの予定をつくる</h3>
         <p class="hint">ポケモンのスポットを選ぶだけで予定が作れます。作った予定はこのスマホに保存され、QRコードでいつでも「つづきから」ひらけます。</p>
